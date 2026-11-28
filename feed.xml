@@ -5,8 +5,94 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sat, 28 Nov 2026 06:56:33 +0800</lastBuildDate>
+    <lastBuildDate>Sun, 29 Nov 2026 06:49:07 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-11-29：新增 /mute 群聊静音，平台插件搬出核心进目录</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-11-29</link>
+      <guid isPermaLink="false">hermes-daily-2026-11-29</guid>
+      <pubDate>Sun, 29 Nov 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 11 月 28 日 06:30 ~ 11 月 29 日 06:30 合入 main 的提交，共 337 个 commit（不含 merge），另有 3 个 merge。新增 11 个功能、215 个修复、2 个性能优化。另有 54 条测试、12 条重构、12 条目录条目更新、11 条杂务、8 条文档、11 条无类型前缀与 1 条回退提交。这一期的主线是平台插件搬出核心、网关新增 /mute 静音命令、桌面端多面板模型切换的一致性修复，以及提示词缓存冷热状态的显示。</strong></p>
+<p>📌 今日要点：</p>
+<p>群聊静音：新增 /mute，在 harness 层静音一个聊天直到再发一次解除，支持定时静音，被静音时不产生回合、不烧 token、不回复。</p>
+<p>平台插件目录化：微信、钉钉、企微、Google Meet、Teams 会议流水线从核心搬成可选插件（微信与 Meet/Teams 走官方目录，钉钉与企微是 Labs 插件），跑过这些平台的老家目录会被自动迁移。</p>
+<p>桌面端一致性：多面板的乐观模型切换、回滚和恢复快照统一按会话版本号围栏，修掉 #161045 里的四个竞态。</p>
+<p>Linux AppImage 自动更新：Linux 包以前根本不提供更新，现在走 electron-updater 差分下载并就地替换。</p>
+<p>缓存冷热显示：状态栏、TUI、桌面胶囊和 /usage 都能看到提示词缓存是热的还是已经过期。</p>
+<p>重点条目（网关 · /mute 静音）：</p>
+<p>/mute 把「安静」变成 harness 强制的状态，而不是靠模型自觉（dd154c1428）</p>
+<p>问题：群聊里想让 Hermes 停下来只有两个办法——/stop 只停当前这一轮，暂停平台适配器会把该平台的所有聊天一起停掉，没有「只让这个聊天闭嘴」的开关。</p>
+<p>修复：/mute 静音当前聊天，消息在任何回合路径之前就被丢掉（会话权威 FIFO、运行中的 steer / interrupt / queue、空闲回合），所以不产生回合、不消耗 token、不回复；斜杠命令永远穿透静音，/status 之类的照常可用，后台完成这类内部事件不受影响；/mute 30m、2h、1d 是定时静音，裸数字按分钟算；静音状态按聊天存在 HERMES_HOME/.chat_mutes.json，重启后仍在，文件损坏时按「什么都没静音」处理（fail open）；busy_policy=dispatch 下正在跑回合时也能静音，静音期间发来的文本不会去 steer 或排到那个回合后面。</p>
+<p>效果：群聊里发一句 /mute 就彻底安静，不再影响同一个 bot 的其他聊天。</p>
+<p>/mute 一个命令名就能切换（2c2e13befd）</p>
+<p>问题：初版是 /mute 静音、/unmute 解除，命令菜单和帮助里多出一个入口。</p>
+<p>修复：裸 /mute 静音，静音状态再发一次就解除；/mute 30m|2h|1d 仍然按指定时长静音（替换当前静音）。/unmute 别名和 status 子命令被去掉，17 个语言的回复文案统一指向 /mute，只被这些子命令用到的四个键和没有了调用方的 get_mute_entry 一并删除。</p>
+<p>效果：帮助里只多一个命令；用户记一个词就够。</p>
+<p>按到达时间判定，按 bot 分开记，中继聊天也覆盖（c32ae53414、c4d3d2b5bb、de1689df13、385a87033d）</p>
+<p>问题：Telegram 会把文本攒一小会儿再跑，而斜杠命令立刻执行，于是静音期间发的消息可能在第二条 /mute 落地之后才被回答、静音前发的那条反而被丢掉；改时长或者解除之后再静音，会替换掉原来的窗口，缓冲区里还在等的消息因此被顺手放行；中继投递直接写进持久 FIFO，执行中的回合不会被重新判定，静音对中继聊天不生效；另外没有静音记录时，每个准备拦的消息仍会去解析接收 bot，纯 runner 加无平台事件的用例会崩。</p>
+<p>修复：每条 MessageEvent 记录本进程收到它的时间（_received_at），静音存成以解除到达时间闭合的区间，闸门只问「这条消息到达时这个聊天是不是静音的」；每个聊天保留最近几个区间，改时长只移动结束、不动开始，重写过的消息保留原到达时间；/mute 执行前先把该聊天待发的文本批次单独派发掉；静音的中继聊天走生产者准入的实时回合路径，在待答复或待审批之后丢弃，和直连适配器一致；存储先读，空存储直接返回，不做每条消息的查找。</p>
+<p>效果：静音边界按「消息什么时候到的」判，不再受平台攒批和命令抢先执行影响。</p>
+<p>重点条目（平台插件搬出核心）：</p>
+<p>Google Meet 和 Teams 会议流水线成为官方目录插件（fdba7e748c、4dbb33b9a3）</p>
+<p>问题：Google Meet 与 Teams 会议流水线原本放在核心目录，跟着核心发版走，可选功能却要占用核心的安装与依赖（比如 google-meet 的 playwright / websockets 都进了 core 的锁文件）。</p>
+<p>修复：plugins/google_meet 与 plugins/teams_pipeline 离开核心，成为 hermes-official-plugins 里的 google-meet 和 teams-pipeline，钉在插件分支的头。LEFT_CORE 表登记了迁移规则：plugins.enabled 里点名旧内置键（google_meet；teams_pipeline 或 teams-pipeline）且没有在 plugins.disabled 里的家目录，在 hermes update 与 agent / 网关启动时会被装上并启用目录插件；旧键继续作为别名，固定列表照旧可用。核心按名字硬连流水线的代码（_teams_pipeline_plugin_enabled 与运行时接线）删除，插件通过 ctx.register_platform_handler 自己绑到 msgraph_webhook 适配器上；Teams 平台的摘要写入不再直接 import 另一个插件，而是接收一个 graph_client_factory，没有它时 Graph 投递会报一条点名插件的错误，而入站 webhook 投递继续工作。google-meet 的 extra 移除，uv.lock 里去掉 playwright、pyee、greenlet。</p>
+<p>效果：可选平台能力不再拖核心依赖；已启用这些插件的家目录在更新后自动切换，不丢功能。</p>
+<p>跑过微信、钉钉、企微的家目录自动装回插件（8cf72fc5c5、098eef9c74、86bef08970）</p>
+<p>问题：这些平台适配器搬出核心之后，老用户的配置里还写着平台启用、环境变量里还有 token，但核心已经不再带适配器，升级后平台就静默失效。</p>
+<p>修复：以核心时代的真实启用信号判定 in_use——合并后的配置块里 enabled: true，或者环境变量里有对应的 token / account id，或者块里的 extra 带完整凭据，或者该平台在网关配置里是开着的、或者旧工具集被选给了别的平台；明确的 enabled: false、plugins.disabled 点名该平台，都算不使用。判定成立的家目录会无人值守装上目录插件——官方目录的 weixin，以及 Labs 目录的 dingtalk 与 wecom；新配置（只有 .env 凭据、没有 config.yaml 的）只被告知一次 `hermes plugins install wecom`，绝不静默拉取。</p>
+<p>效果：老用户升级后平台照旧可用；新用户不会被偷偷装插件。</p>
+<p>插件宿主隔离对搬走的 Meet / Teams 意味着什么，现在会明说（d7ec89ed8a）</p>
+<p>问题：核心以前即使在 plugins.isolation: host 下也是自己进程内跑内置的 teams_pipeline，所以它的 msgraph_webhook 处理器能注册；换到目录插件后它加载在 profile 的插件宿主里，ctx.register_platform_handler 被拒、CLI 命令被跳过，开了宿主隔离的迁移用户会丢会议处理（连 `hermes meet` / `hermes teams-pipeline` 一起），日志里只有一行「cannot run in the plugin host」。</p>
+<p>修复：保留用户选的隔离设置（不为目录代码开豁免），在每个用户能遇到这个损失的地方点明原因与解法——迁移结果的提示、每次插件加载时被拒的 ctx 方法，都说明要 plugins.isolation: in_process 才能加载。</p>
+<p>效果：功能消失不再无声无息，日志和提示直接给出恢复设置。</p>
+<p>插件的独立发送器可以为已禁用的平台服务（045dd115c6）</p>
+<p>问题：微信改走绑定适配器之后，核心把它原来的特例（_weixin_env_pconfig）删掉了，于是「只有凭据、平台 enabled: false」的纯发送配置发不出消息。</p>
+<p>修复：新增 StandaloneSendPolicy.sends_while_disabled，设了它的插件在平台被禁用或不存在时，send_message（以及经由它的 cron）仍会解析平台，只要条目的 is_connected 还能看到凭据。核心不再出现任何平台名字。实测对比：同一套 iLink 地址指向关闭的回环端口，main 与新版都尝试发送（连接被拒），而上一个版本直接回「not configured」。</p>
+<p>效果：只发不接的微信配置继续能推消息。</p>
+<p>多 profile 场景下共享的默认插件只克隆、只构建一次（2c32fcc63a）</p>
+<p>问题：一次更新给一个有 80 个 profile 的用户带来两个新默认插件（qqbot、weixin），它从 GitHub 克隆了 160 次、连续构建了 80 代依赖，每代都把启用的插件树复制进工作区、多锁一个成员，总共约 40 分钟。</p>
+<p>修复：只带元数据的插件成员（只有 manifest，或没有构建后端、没有 uv package mode、没有 tool.uv.sources、没有动态字段的虚拟 pyproject）现在以 uv 读取的依赖元数据为键，而不是安装路径；同一个插件在 N 个 profile 里是一个工作区成员、对成员印记只贡献一次，所以第 2 到第 N 个 profile 什么也不新建，改代码、readme 或描述也不再重建。一次覆盖多个 home 的默认插件流程把每个钉住的 (url, commit, subdir) 只克隆一次到临时目录、结束后删除，各 home 再拿自己的副本；每个 home 的安装流程依然完整跑一遍。</p>
+<p>效果：80 个 profile 的升级从约 40 分钟降到一次构建，单个 home 的行为不变。</p>
+<p>重点条目（桌面端）：</p>
+<p>乐观模型切换与回滚按会话版本号围栏（9584732db9）</p>
+<p>问题：#161045 记录的四类竞态——过期的 session.info 或「回执早于事件」，会让切换后又被旧数据盖回去，切到一半回滚还会把预设的 reasoning_effort / fast / service_tier 带错。</p>
+<p>修复：session.resume / create / activate 的快照开始转发规范的 revision，ClientSessionState 在 session.info、session.updated、applyRuntimeInfo、resumeTile 上单调打 revision 与 modelRevision；切换在飞期间压住切换前的路由与依赖模型的策略字段，非模型版本号变动后的同路由回声也不再放行；成功时直接拿 RPC 切换回执对账切片、运行时全局和 model.options 缓存，即使回执早于确认事件，预设也能看到新模型。</p>
+<p>效果：多面板同时切模型时画面与实际会话一致，不再回弹到旧模型。</p>
+<p>面板恢复快照、预设归属与新会话选择的对齐（61cf5e64fa、a096063822、00ef3e0746、3e36b40273）</p>
+<p>问题：resumeTile 的运行时字段只比较「严格更旧」的版本号，一个在飞切换自身基准版本上返回的重放缺口快照会通过检查，把 A 盖到 B 上；C 被先拒时回滚重绘还在飞的 B，但预设 epoch 记的还是 C，B 随后成功时 trailing applyPreset 校验失败，B 保存的 effort 和速度发不出去，会话用着上一个模型的口径跑 B；新一轮选择 rebase 到外部切换时把 composerSelection 也带过去，B 的未确认选择会在 C 失败后被当成手动选择存下来，界面显示 X、下一个新会话却开在 B；另外主面板切模型时没有绘制活动的会话切片，收起的模型胶囊不跟着变。</p>
+<p>修复：tileResumeRuntimeFields 用与 applyRuntimeInfo 相同的补丁，并走 fenceRuntimeSnapshotPatch，用面板自己的 useModelControls 登记的 pick 台账键（owner 连接与 profile）做围栏；settleUnappliedPick 的回滚到在飞分支把 epoch 移到幸存那次切换的 token，让预设守卫跟着表面所有权走；rebase 只取外部切换的路由、wire 与版本号，保留基准自己的 composerSelection；切换时直接绘制主面板的活动会话切片，收起的胶囊跟随切换。</p>
+<p>效果：多面板和主面板的模型显示、预设与「下一个新聊天用哪个模型」三者不再互相打架。</p>
+<p>Linux AppImage 通过 electron-updater 更新（8f4a2917b4、3c1451dc67、feb4e550a9、cc780589f7）</p>
+<p>问题：Linux 包被标记成 external，应用根本不提供更新，只能手动下新包。</p>
+<p>修复：Linux 包改标 electron-updater，把 AppImage 的 feed 烘进 app-update.yml；策略层只有在当前进程确实跑在自己的 AppImage 里时才选 AppImage 更新器，解包或重新打包运行仍回退到 external。AppImage 流程照 macOS：检查不下载，应用时重新检查、差分下载（用内嵌 block map）、停掉应用自己起的后端再安装；下载前先确认 AppImage 所在目录可写（安装会 unlink 再移入），不可写就返回 appimage-not-writable 并附上新包地址，而不是索要权限；替换失败（electron-updater 只抛 error 事件、不退出）现在会让整个应用失败并重启后端；旧 AppImage 保留到新的就位才删；apply 发现没有可用的包时如实报「没有更新」；没有烘进 feed 的 Linux 包仍然交给外部更新（348dcb544c）。</p>
+<p>效果：Linux 用户也不用再手动替换 AppImage。</p>
+<p>重点条目（提示词缓存冷热）：</p>
+<p>状态栏和 /usage 显示提示词缓存是 live 还是 cold（f34de3f227）</p>
+<p>问题：停顿一段时间再发消息，用户没法知道提供方的提示词缓存还热着（便宜、快）还是已经过期（整段重新处理）。缓存时钟本来知道，只是没有任何界面显示。</p>
+<p>修复：agent 侧新增 prompt_cache_warm_until(agent)，给出所有界面统一判定的那个截止时间（窗口估计结束，被在飞的保活往后推；压缩、切路由、新会话之后为 0；未知时为 None），以及给 /usage 用的 render_prompt_cache_state。保温器每次折叠保活都通过 agent.prompt_cache_callback 通报，本地查看者的回合把它接成在会话自己的流上发一帧 session.usage，于是没有其他发布者时截止时间也会在回合之间前移。session.usage / session.stats / message.complete 的 usage 带上它。命令行（经典与现代布局）状态栏加 cache_state 字段，热的显示实心点「● live」、冷的显示空心圆「○ cold」，在渲染时判定；TUI 从 76 列起显示同样一段并逐秒走；桌面端是一枚 Cache live / Cache cold 胶囊，到点翻转；/usage 在命令行、TUI、桌面端和消息平台上都多一行 Prompt cache。</p>
+<p>效果：发消息之前就能判断这次是要花钱重新处理，还是走热缓存。</p>
+<p>重点条目（记忆与技能）：</p>
+<p>ByteRover 和 RetainDB 转成 Hermes Labs 插件（8542222e56、7ee8472abf、4ba5965f59）</p>
+<p>问题：这两个内置记忆 provider 没有人按期限接手维护，先被整个删除，但直接删掉会让仍在使用的家目录失去记忆后端，也没有迁移路径。</p>
+<p>修复：最终决定是把它们推到 hermes-labs-plugins 目录，不承诺支持。内置目录仍然删除；配置里还写着这两个名字的家目录会被自动装上目录插件，并显示一行提示「&lt;名字&gt; 现在是 Hermes Labs 插件：由 Nous Research 制作、不受支持，后续大概率不会再维护，欢迎社区提交修复」。原来那张「已移除」提示表与 removed_provider_notice 删除，两个名字继续留在 _LEFT_CORE 里，走和 hindsight / mem0 一样的无人值守安装路径；BRV_API_KEY / RETAINDB_API_KEY / RETAINDB_BASE_URL 继续留在子进程环境黑名单里，密码泄露依然会被打码；文档（英文与简中）把两者列为 Labs 目录插件并加不受支持提示。另外，空的记忆配置现在指向 `hermes plugins browse`（`hermes plugins` 只列已安装的，browse 才是目录）。</p>
+<p>效果：用这两个 provider 的用户升级后记忆还能用，同时明确知道它已经不在维护范围内。</p>
+<p>llm-wiki 增加可选的类型化关系图模式（8853f14616）</p>
+<p>问题：想要类型化关系、多跳问题、重复实体合并的用户没有指引，agent 要么自己发挥，要么去装一套独立的图数据库。</p>
+<p>修复：新增 references/typed-graph.md（作用域判断、Relations schema 段、带证据的类型化关系、质量门、别名合并、路径查询、额外的 lint 检查），并在 Core Operations 里加一条指过去。严格可选：只有当用户在 SCHEMA.md 里批准一个 Relations 段之后，wiki 才算进入图模式；类型化关系是附加的前置字段，日常写入不变；每次合并在应用之前都要先提案。</p>
+<p>效果：需要图能力的人有明确路径，不需要的人完全不受影响。</p>
+<p>重点条目（其他修复）：</p>
+<p>Qwen OAuth 的提示文案收拾与回退（fd3f6aada1、3bfee9c200、61f8ea40f4、91a1c20835、7db851fe58）</p>
+<p>问题：Qwen 在 2026 年 4 月 15 日结束了 Qwen OAuth 免费额度，现行 Qwen CLI 删掉了 `qwen auth` 也不再写 ~/.qwen/oauth_creds.json，但 Hermes 的每一条 Qwen OAuth 错误还在教用户去跑一个已经不存在的命令；被拒绝的登录还提示「重新登录」，而这条登录线路已经无法续期；`hermes status` 在每个账号下都打印这段错误，里面「free tier」的措辞还会被匿名界面守卫拒绝。</p>
+<p>修复：先停掉指向 `qwen auth` 的提示，错误、`hermes model` 的 Qwen OAuth 流程与 `hermes status` 改为说明该额度已停止，并点名仍提供 Qwen 模型的 API-key 供应商（阿里云 Token Plan、阿里云 Coding Plan、Qwen Cloud）；被拒登录指向 `hermes model` 去换 API-key 路线。随后一批改写因为只覆盖了部分渲染位置（而且那份备用供应商提示在本地与瞬时失败时也会跑），被完整回退到 main 上的写法，只保留 dashboard 卡片的命令，完整改写继续在 #161244 跟进；最后一条把状态文案里的「free tier」改成「Qwen OAuth was discontinued」。已缓存的 token 不受影响。</p>
+<p>效果：用户不会再被指去跑一个不存在的命令，状态页的措辞也不再触发匿名界面守卫。</p>
+<p>插件管理在 NixOS 上找 bash，以及插件目录的精确查找（296585a6e5、82fbf898c6）</p>
+<p>问题：pm.shell.bash() 在 PATH 里找不到 bash 时会退到 $SHELL 再退到 /bin/sh，而 NixOS 上 systemd 起的网关 PATH 只有 FHS 目录、既没有 /usr/bin/bash 也没有 /bin/bash，于是每条终端命令都跑在用户的 zsh 下；命令脚本是 bash 的，zsh 和 dash 会把高编号的文件描述符重定向当成普通单词，结果所有会产生输出的命令都以「write error: Bad file descriptor」失败，PIPESTATUS 也拿不到结果。另一方面目录查找把保存过的名字也走了别名映射，可能漂到别的条目。</p>
+<p>修复：POSIX 侧也改成候选列表（/usr/bin、/bin、NixOS 系统 profile、用户 profile 与 ~/.nix-profile、默认 Nix profile，最后才是名字确实叫 bash 的 $SHELL），整个机器上没有 bash 就明确报「No shell found」，而不是用一个跑不了命令脚本的 shell。目录这边，get_live_catalog_entry 保持精确匹配（更新与重新钉版本读的是保存的目录名），安装和 info 共用一个会加 left-core 别名的新查找函数，只对用户手输的名字做映射。</p>
+<p>效果：NixOS 上的网关工具链恢复正常；插件目录不会因为别名查错条目。</p>
+<p>两条性能优化（160bbcafb1、996bc2db31）</p>
+<p>插件目录的别名用户查找只加载一次目录；agent 的 secret scope 构建只在确实有桥接的 allow-all 授权或 .env 模板需要时才去判进程归属，其余路径不再每次构建都解析，行为没有变化。</p>
+<p>以上就是 11 月 29 日这一期的内容。这一期 337 个提交里，修复占了 215 条，绝大部分集中在插件搬出核心之后的迁移与插件宿主的稳定性上，用户能直接看到的是群里的 /mute、更稳的多面板模型切换、Linux 的自动更新，以及状态栏里的缓存冷热。</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-11-28：空闲会话后台压缩，桌面端不再误报找不到 git</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-11-28</link>
