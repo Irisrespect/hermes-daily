@@ -22,9 +22,75 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 125 期 · 56830 个提交 · 每日自动更新 ·
+<p class="meta">共 126 期 · 57529 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-01" class="day">
+      <h2>Hermes 日报 2026-12-01：定时任务有了收件箱，插件目录一天净新增 93 个条目</h2>
+      <p><strong>本期覆盖 11 月 30 日 ~ 12 月 1 日合入 main 的提交，共 699 个 commit（不含 merge），另有 2 个 merge。新增 88 个功能、168 个修复、6 个性能优化。</strong></p>
+<p>📌 今日要点：</p>
+<p>插件目录是本期最大的量：699 个提交里有 424 个动的是插件目录里的文件，一天净新增 93 个条目。</p>
+<p>桌面端和网页端新增定时任务收件箱，任务跑完可以在原地接着聊。</p>
+<p>Windows 安装包加了单架构 msixbundle，干净安装和原地升级从 63~99 分钟降到约 5~6 分钟。</p>
+<p>凭据池修了 20 条：共享同一个 Claude Code 登录时，兄弟进程不再互相吊销 token。</p>
+<p>网关修了 41 条，主线是把阻塞事件循环的活搬进线程，Kanban worker 不再报「execution unknown」。</p>
+<p>桌面端与定时任务：</p>
+<p>⭑ 定时任务结果有了收件箱，跑完能接着聊（c86c9fa4a9）</p>
+<p>问题：定时任务跑完，结果只在创建它的聊天里留一条提示；桌面端看不到历史运行，更没法接着往下追问。</p>
+<p>修复：新增 inbox 投递目标，把每次运行自己的 cron 会话（调度器本来每次都会写的那份记录）登记进 profile 的收件箱，用会话已有的 last_read_at 当未读水位，读状态存在后端，第二个客户端（比如手机）也共享，不用拷贝也不用新表。从桌面端或网页端聊天里新建的任务，如果不在正式的 Bot Chat、又没指定投递目标，现在默认投 inbox；Bot Chat 来源仍然投聊天，命令行和 TUI 来源仍然留本地提示。网关侧新增 inbox.list 和 inbox.read 两个接口。桌面端加了侧边栏收件箱行和未读角标、/inbox 页面、点开直接看运行记录，新条目弹 toast 和系统通知，配了 8 套语言。</p>
+<p>续聊：在已经跑完的收件箱条目里发消息不再被 cron_session_read_only 拒绝，第一次续聊时会针对当前界面重新解析一次策略（桌面端给桌面平台和包含 desktop_ui 的工具集），并清掉存的提示词和工具固定表；还在运行的条目保持只读。</p>
+<p>效果：定时任务从「跑完就结束」变成可回看、可继续的会话，桌面端、网页端共用一份已读状态。</p>
+<p>⭑ 收件箱的配套修复，共 11 条（0e0504a1a9、369b7200a6、3ce9e28978、c8fb8f0bce、d6a81078aa、4adacbcd35、3408c521e7、0a60935874、526ae052ef、a6dc2b7ba1、5b0855e378）</p>
+<p>只有桌面端渲染进程可以续聊；还在运行的条目打开是只读；没跑出运行会话的收件箱投递退回它创建时所在的聊天；收件箱列表分页并加索引（索引改到列对齐之后建，老库打开不再报 no such column），条数多了也不卡；条目登记在会话活着的 tip 上，被压缩过的运行也从这个 tip 继续；只跑脚本的任务不能投收件箱；空状态和加载失败态改用共享的 EmptyState 和 ErrorState；内嵌 TUI 不会把条目当成桌面端去续聊。</p>
+<p>⭑ Windows 安装包改成单架构 msixbundle（532c521a51）</p>
+<p>问题：Windows 不允许从已安装的 msixbundle 原地升级到裸 msix；而通用 msixbundle 只能整包一次 GET 下载，安装和升级要 63~99 分钟（Win11 x64 与 ARM64 实测）。</p>
+<p>修复：除了通用包，另外发布并签名 -win-x64.msixbundle 和 -win-arm64.msixbundle，三个包都用 Azure Trusted Signing 签名并逐个验证；发布脚本、下载页、渠道产物都改成显式选择通用包还是按架构包，本地有字节时校验按架构的清单，缺包直接报错。</p>
+<p>效果：用一次 HTTP GET 下载单架构包，干净安装和原地升级约 5~6 分钟。</p>
+<p>⭑ 手动装的 msixbundle 自动绑定更新源（923ced6269、e23e068c92、664cdc0654、9eb12a38d9）</p>
+<p>问题：手动装侧载 msixbundle 的机器，装完不会自动更新，只能自己盯着下载页。</p>
+<p>修复：stable 和 canary 的侧载 MSIX 清单里嵌入 uap13:AutoUpdate 和 Update.appinstaller，安装时自动绑定 Windows App Installer 的更新源；商店包、commit 构建、轻量构建、本地开发构建，以及没有权威 HTTPS 源的构建都不带这个标记，非适用构建还会清理残留的 Update.appinstaller。配套修了标记写在哪一行、清单和 release_artifacts 一起写、以及按架构包不再承诺应用内更新。</p>
+<p>效果：手动安装的 Windows 版也能走系统自带的更新检查。</p>
+<p>插件市场：</p>
+<p>⭑ 插件目录一天净新增 93 个条目</p>
+<p>这一天窗口里向 plugin-catalog/ 净新增 93 个 yaml（新增 93 个文件，另有一次重命名，mediarag 改名为 bibliotheque），另有大量提交是把插件升到新版本或按 commit 重钉版本记录；不含 merge 的 699 个提交里有 424 个动过插件目录里的文件，另有 2 个 merge 也动过。</p>
+<p>新增里比较有代表性的是：XMPP 平台插件（7b50e8fa95）、android-pilot 安卓设备控制（6497494d05）、Blueline 桌面插件（5cf193e5a7）、Listen Notes 播客搜索（06655e9689）、Shruwd 的搜索可见度托管 MCP（bd70f1d174）、技能只读静态检查器 skill-lint（e9d62293e6）、桌面端状态栏芯片 ctx-monitor（74d72c2171）、自托管 Graphiti 记忆提供方（478577c6db）、可安装 AI 应用的 hermifacts（87c86fe76e）、受管控微虚拟机后端 playbox-terminal（a41db0d76f）。</p>
+<p>模型提供方也在扩：新增 Atlara（912ce6052b）、worldrouter（ba56dbcf52）、straitly（950c66a52e），另有 morse-provider、oathbreaker-provider、trustedrouter 等条目。</p>
+<p>版本更新包括 MrScraper 4.2.0、Pushary 1.0.13 和 1.0.14、hermes-warden 0.1.7、UniFi v0.4.1 等。</p>
+<p>效果：用户在插件目录里能直接装到的能力，这一天扩了一大片。</p>
+<p>凭据池（Claude Code / Codex 登录）：</p>
+<p>⭑ 共享同一个 Claude Code 登录时，兄弟进程不再互相吊销 token（7f4753be6f）</p>
+<p>问题：过期 401 的「这个 key 已经失败」判定，以前只覆盖池自有的行；claude_code 行是单个 Claude 登录种下的那一行，仍只比对 refresh token。共享池里第二个子进程看到行上已经是新的 refresh token，就又 POST 一次，把第一个子进程的 token 吊销；到刷新上限时同样会把兄弟刚续好的行判死。</p>
+<p>修复：claude_code 分支在共享文件锁下做与池自有行同样的失败键比对，重读权威文件后先比失败的那个 key 是不是自己用的。</p>
+<p>效果：同一个登录被多个进程共用时，轮换后的 token 能被兄弟进程直接采纳，而不是互相踩。</p>
+<p>⭑ 到刷新上限时只把这行椅子化，不杀掉授权（f58d548870、43ccb187f8、a78b425a46、00c0abd051、35aeb165b5）</p>
+<p>以前到刷新上限的认证错误会丢掉原因键，hermes auth list 里连 provider 的错误码都看不到；现在带 bench 标记进轮换，保住原始错误，已经 DEAD 的行保持 DEAD。另外几条：不采纳花过但没提交的 Anthropic 轮换；不采纳过期时间未知的 bearer；不可读的 expires_at 不再当成到期，也不让失败的 refresh 看起来可用；迟到 401 只采纳本进程自己做过的轮换；到上限时采纳兄弟轮换过的 token、只拒绝那次 POST。</p>
+<p>效果：登录池被别的东西用掉额度或轮换时，错误信息保留、授权不会因为一次 401 就报废。</p>
+<p>网关可靠性：</p>
+<p>⭑ 把阻塞事件循环的活搬到线程里，Kanban worker 不再报未知（e53ce76b15）</p>
+<p>问题：claim 检查里有同步的 psutil 探测和 SQLite 读，多个 worker 同时保存时会卡住网关事件循环，worker 错过 worker.persist 的回复窗口，退出时报 Kanban execution unknown; retained by owner（#145022）。</p>
+<p>修复：_claim 和 _verify 放进线程执行，子进程和委派的认领校验同样搬到循环外；认领和校验之后再检查一次是否在服务，再让 worker 写。</p>
+<p>效果：多个 worker 同时保存不再互相拖住。</p>
+<p>⭑ 一轮修复把压缩等待、WebSocket 拆解和锁的判定都理了一遍（f347b8add9、8115d0a26e、c3e2ce5f29、013de7ff71 等）</p>
+<p>新消息会等正在提交的压缩写完再走；调用方被取消时 WebSocket 也能关干净，关闭拆解跨线程跳转保持完整；解析不出持有者的锁按外来处理而不是抛异常；锁其实握在本机自己手上时不再提示操作员去停掉；队列里排着的二次重试不再让启动以退出码 78 结束。需要说明的是，同一窗口里把 resume、suspend、yolo 标志的保存移出会话存储锁的那批改动，因为两个回归（第二次 clear_resume_pending 在第一次保存还没提交时就返回、脱锁快照共享 live metadata 字典）被整批回滚，改为后续单独立项，不属于本期生效内容。</p>
+<p>⭑ 带图片的对话不再因为脱敏变成非法 base64（5dae2cfb00）</p>
+<p>问题：存储回合结果脱敏时，会把每条字符串都过一遍敏感信息替换，包括模型看图时工具结果里的 data:image/...;base64 URL。照片的 base64 里常有一段像 JWT 的字符（eyJ…），被改写成 eyJNur…gqvU 后 payload 不再是合法 base64；回放这份历史时，后面每个回合都报 HTTP 400 invalid base64 data。</p>
+<p>修复：整段纯 base64 的 data URL 原样返回，其它字符串（包括不是纯 base64 的 data: URL）照常脱敏。</p>
+<p>效果：看图之后的多轮对话不会整段报错。</p>
+<p>性能：</p>
+<p>⭑ Windows 安装包体积和安装扫描次数大砍（c455207039、89d7edf268、342cae6a26）</p>
+<p>约 33,191 个 uv-cache 散文件（占 MSIX 条目数 26.3%）打成一个确定性 uv-cache.hpkg；lark_oapi 的 21,463 个纯 Python 文件（17%）打成一个 zipimport 归档；PortableGit 裁掉 usr/share/vim 2,362 个和 git-doc 1,162 个文件，合计减 3,524 个 MSIX 条目，cmd/git.exe、usr/bin/bash.exe、ssh.exe 和所有 license 文件都保留。</p>
+<p>效果：远程和本地安装少掉几万次 HTTP Range 请求和 Defender 的文件扫描，打包和增量更新也更稳。</p>
+<p>⭑ 大文件下载改并行分段（6ff9f2707a）</p>
+<p>发布流程里的大文件从 R2 下载改成并行分段 206 传输。</p>
+<p>其他：</p>
+<p>⭑ Claude 订阅登录的最低 Claude Code 身份版本提到 2.1.280（792dd6e565）</p>
+<p>Anthropic 的 OAuth 对 claude-opus-5-5 的要求是 Claude Code 身份不低于 2.1.280，低于这个版本直接 400 claude_code_version_too_old。原来的下限 2.1.251 和回落 2.1.266 都在门槛下，没装 CLI、或者装着 2.1.251~2.1.279 的机器用最新 Opus 会被拒。现在下限和回落都提到 2.1.280。</p>
+<p>⭑ 平铺安装的沙箱工作区不再被更新卷走（d175281b29）</p>
+<p>检出根目录同时是 HERMES_HOME 的平铺安装，Docker 沙箱工作区放在 sandboxes/ 下，没有任何规则忽略它，更新时的 git stash --include-untracked 会把正在用的工作区一起 stash 走。现在 /sandboxes/ 进了 .gitignore 的平铺安装段，和 /checkpoints/、/cache/ 放在一起。</p>
+<p>⭑ 内部质量门（26287b320a、f2c36b5002 等）</p>
+<p>HX018 规则把 utils/ 里的产品代码挡在门外，新规则要求 tools/ 下函数内部的 import 也不能溜过闸门，另有 8 条 code-health 修复跟进。</p>
+    </section>
+    
     <section id="2026-11-30" class="day">
       <h2>Hermes 日报 2026-11-30：飞书与 QQ Bot 搬出核心，斜杠命令折进父命令</h2>
       <p><strong>本期覆盖 11 月 29 日 ~ 11 月 30 日合入 main 的提交，共 379 个 commit（不含 merge），本期无合并提交。新增 20 个功能、230 个修复、6 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
