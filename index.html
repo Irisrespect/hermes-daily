@@ -22,9 +22,81 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 126 期 · 57529 个提交 · 每日自动更新 ·
+<p class="meta">共 127 期 · 58445 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-02" class="day">
+      <h2>Hermes 日报 2026-12-02：桌面端启动可原地重试，Nous 登录到期提前三天提醒</h2>
+      <p><strong>本期覆盖 12 月 1 日 06:30 ~ 12 月 2 日 06:30（北京时间）合入 main 的提交，共 916 个 commit（不含 merge），另有 3 个 merge。新增 7 个功能、630 个修复、6 个性能优化。commit 日期跨 11 月 30 日到 12 月 2 日（口径按合入 main 的时间，不是 commit 作者时间）。</strong></p>
+<p>📌 今日要点：</p>
+<p>修复占绝对多数：916 个提交里 630 个是 fix，7 个新功能，属于典型的加固期。</p>
+<p>桌面端 Webapp 启动失败可以原地重试，启动链路预加载主包、复用 ui-preferences 快照。</p>
+<p>headless 网关的 Nous Portal 授权到期前三天开始在家庭频道提醒，插件也能走 PKCE 回环 OAuth 登录。</p>
+<p>Matrix 新增可选的离线补拉（catch_up_window_seconds），网关挂着期间的消息重启后能补回来。</p>
+<p>403 按真实原因分类：区域限制归 region_blocked，不再误报「换 API key」；MCP 匿名 server 的工具调用 401 会引导登录。</p>
+<p>桌面端与启动链路：</p>
+<p>⭑ 启动失败点重试原地重启（6d25b26505）</p>
+<p>问题：桌面端启动失败时会弹一个失败覆盖层，上面的「重试」只做整页刷新，引导状态和已取到的数据全部作废，用户要重新走一遍。</p>
+<p>修复：本机没有网关管理能力时，重试先调用 boot store 新加的 triggerInPlaceBootRetry() 在当前页面里重新跑一次引导，能重试就直接返回；拿不到可重试状态才回退到 window.location.reload()。有网关管理能力的路径仍然是先 resetBootstrap 再刷新。</p>
+<p>效果：启动失败的重试不再把界面整个掀掉，能续上就续上。</p>
+<p>⭑ 启动时预加载主 Webapp bundle（447f3ead55、9c9603a31c）</p>
+<p>问题：ui-preferences 引导阶段结束后才开始拉主 Webapp bundle，串行等待拉长了首屏时间；浏览器桥里又把同一份 ui-preferences 引导快照重新取了一遍。</p>
+<p>修复：新增 apps/desktop/scripts/preload-main-bundle.mjs，构建期生成预加载清单，启动时提前并行拉取主 bundle；浏览器桥改为复用引导阶段已经取到的那份快照（sync 侧同步调整）。</p>
+<p>效果：首屏少一段串行等待和一次额外往返。</p>
+<p>⭑ 探测超时不再伪造首次运行（8e592e9de2、2fd1cd86cd、6f95e94999、cb4fe5c5e7）</p>
+<p>问题：发布出来的 launcher 在发现阶段超时、机器本身卡住、或者网关恢复流程中探测超时，界面会掉进首次设置向导，看起来像「没装过 Hermes」。</p>
+<p>修复：超时与发现失败只显示「重试」，发布 launcher 的安装和网关恢复都从首次运行的判定里摘出去；探测重试预算收敛到一处，卡死的机器不再伪造首次运行。</p>
+<p>效果：机器慢或者 launcher 超时，用户看到的是重试，不是重新配置。</p>
+<p>登录、凭证与插件 OAuth：</p>
+<p>⭑ Nous Portal 授权到期提前提醒（e0316caefc、02397065ab）</p>
+<p>问题：headless 网关的 Nous 设备码授权在批准后固定 30 天失效，以前第一个信号就是断线，没有任何预警。</p>
+<p>修复：session housekeeping 的 watcher 每小时按 profile 自己的 scope 检查所有已服务的 profile，进入最后三天后每天往该 profile 的家庭频道发一条提醒，写明截止时间和两条续期办法：DM 里发 /login，或主机上跑 hermes auth add nous。提醒按频道分别记账，只有真的收到消息的频道才记为已提醒，重启不会重复，当时掉线的频道当天后面还会补发。chat 的 /login 和桌面端登录路径也会记录 grant_obtained_at，从聊天重新登录的网关同样有期限。</p>
+<p>配套（02397065ab）：处在提醒窗口内的授权，/login、CLI 和 hermes auth upgrade 以前回「已经登录」，hermes auth add nous 还会去导入同一份要过期的共享授权；现在都按待续期处理，直接起新的设备码；兄弟进程续期后旧标记会清掉；提醒要求期限确实还在前方。</p>
+<p>⭑ 插件 OAuth：PKCE 回环接缝 + 断开连接（d5f7a90dee，配套 98eedff065、a5c0bee30a、67f0bdc592、4ee901f99f、64ec760346）</p>
+<p>问题：插件要走 OAuth 没有通用入口，桌面端设置里的提供方卡片也不知道账号到底连上没有、连的是哪个账号，想断开只能去终端。</p>
+<p>修复：新增插件 PKCE 回环回调接缝（provider 特有的 core hook 换成分组声明的 profile seams），PKCE 凭据的保存挪出 sessions 锁；桌面端提供方设置卡片显示已连接的账号——Google 直接显示邮箱，并有断开按钮；CLI 的定向 --sub 登出现在真正生效，PKCE 提交/取消的竞态修掉，吊销失败会明确提示。</p>
+<p>效果：插件登录走标准 PKCE 回环，桌面端能看清连接的是哪个账号，也能直接断开。</p>
+<p>Matrix：</p>
+<p>⭑ 离线期间的消息可以补拉，默认关闭（fad4a25606）</p>
+<p>问题：Matrix 启动时默认丢弃旧事件，网关挂掉或重启那段时间的群消息直接丢掉，用户只能自己翻聊天记录。</p>
+<p>修复：新增 platforms.matrix.extra.catch_up_window_seconds（秒，钳制在 0~86400，默认 0 即关闭）。同步游标按 profile 存盘（sync_token.json），重启后窗口内最新的 20 条旧消息进入投递流程，房间规则、忽略模式、提及规则照常生效；第一次启动没有游标，不重放历史。游标在 dispatch 之前先落盘——崩溃时宁可丢消息也不重复投递。长时间离线导致的不完整时间线会记日志，缺口不补。</p>
+<p>效果：打开开关后，网关短暂下线再起来，窗口内的消息能补回来。</p>
+<p>⭑ 补拉的配套修复，共 8 条（e9cc913e78、0bb07e0353、8dd0db7599、9110d50a1d、4785e461e5、88c1faad20、619122c089、fbf0ad18aa）</p>
+<p>短暂 homeserver 抖动不再丢掉 catch-up 重放；同步被限流时保留已保存的游标；只发送的连接不去动网关的 catch-up 游标；catch-up 状态收进 MatrixCatchUp 对象，瞬时错误不再丢重放；启动跳过告警里写上 catch-up 开关的名字，E2EE 积压窗口在 catch-up 事件之间保持打开；过期 checkpoint 不再重放；重放和 checkpoint 失败都有防护。</p>
+<p>其中「重连时补投离线窗口」那半被回滚（fbf0ad18aa）：Matrix 的 runner 中途根本不会走 _failed_platforms 那条路径，瞬时同步错误会在 _sync_loop 里用同一个 since 重试，这些事件本来就比 _startup_ts 新，main 已经会投递；代价是改公共 dedup helper 和 Matrix 的去重语义。启动跳过的告警保留。</p>
+<p>Windows 安装包：</p>
+<p>⭑ 单架构 msixbundle 成为稳定版主下载（c58c0e09b3、7b130bc736）</p>
+<p>问题：Windows 稳定版下载页一直是手动安装标签，单架构 msixbundle 没有成为主入口；而通用包只能整包下载、也不能原地升级到裸 msix。</p>
+<p>修复：releases/win32/stable/HermesBundled-win-x64.msixbundle 和 -win-arm64.msixbundle 升级为下载页主入口，标签写「MSIXBUNDLE (automatic updates)」，.appinstaller 保留为回退。晋升的前提是精确摘要的 windowsAutoUpdate 证明：逐个检查单架构包里的 AppxBundleManifest.xml、内嵌 .msix 的 uap13:AutoUpdate 和嵌入的 Update.appinstaller（渠道源 URI、identity、publisher、版本、OnLaunch 全部对上），再由 scripts/bundles/windows_vm_proofs.json 里复核过的 VM 证明把关；没有证明的历史或未绑定候选永远不会覆盖别名。r2 的 prune 保护两个 per-arch 别名，下载页和构建表只在验证通过时才升级标签。</p>
+<p>效果：Windows 用户拿到的主下载是带自动更新的单架构包，且只有过了 VM 复核的构建才会替换别名。</p>
+<p>错误分类与提示：</p>
+<p>⭑ 403 按真实原因分类（b41a677530、8af179d823、538f5a33a2、f37ddd7f82、aa181307eb、1430365752、749c23e9bf、40a649be6b）</p>
+<p>问题：_status_403 对多种 403 只有裸默认分支（按 auth 处理），密钥明明被接受、却被提示轮换密钥或跑 hermes setup。</p>
+<p>修复：区域限制类 403（OpenAI 的 unsupported_country_region_territory、聚合商的「This model is not available in your country」）归为 region_blocked：非鉴权、不重试、允许换 provider，各处文案同步；权限型 403 读结构化的 permission type 而不是复用的错误码；带 region 或 reasoning 码的权限 403 报具体原因；权限规则仍然信任计费墙措辞（API key limit exceeded 等）以保留 billing 结论，cron 失败通知补上 reasoning_configuration 的原因和动作；工作区推理被拒归为配置错误；声明 reset window 的 403 按限流重试；自称 server_error 的 403 只在验证过的 relay 信封内重试；Cloudflare 源站错误页（Unable to load site、带 Ray ID）归为 upstream_blocked 而不是 auth。</p>
+<p>效果：报错说的是真实原因，不再把人引到换密钥上。</p>
+<p>⭑ MCP 匿名 server 的 tools/call 401 引导登录（64e76d1eae，配套 ba73118c61、68f400c43f、99195e7c5f、80f54a5cdd）</p>
+<p>问题：有些 MCP server（Hyper3D 这类）initialize 和 tools/list 不鉴权，只在 tools/call 返 401 加 WWW-Authenticate。Hermes 只认 OAuth 配置过的 server 上的 401；而 mcp&gt;=2.0 的 Streamable HTTP 会把非 2xx 的 tools/call 折叠成通用 INTERNAL_ERROR，状态码丢失，模型看到普通工具错误只能重试。CLI 的 hermes mcp login 对没有 auth: oauth 的 server 会拒绝，让人先 remove 再 add。</p>
+<p>修复：匿名 server 走自己持有的 httpx 客户端，在 server task 上记一次 401（带 OAuth 的 server 仍由 SDK auth 流程负责），auth recoverer 消费一次后返回结构化的 needs_reauth；措辞是「匿名连上了但这次调用被 401 拒绝，需要登录」，不说重新认证从没存在过的凭据。CLI 对 url-only 条目（无 auth、无 headers）直接跑 OAuth，拿到 token 后写回 auth: oauth；带静态 header 的 server 仍然拒绝（它的 401 说明 token 错了）。配套：401 按请求归属，不被别的调用认领；重基残留的 recorder import 清掉；登录缺口写进文档。</p>
+<p>效果：模型和用户都会看到「跑 hermes mcp login」而不是一个没法处理的工具错误。</p>
+<p>网关、性能与其他：</p>
+<p>⭑ 网关重启后继续被打断的交互任务（c25ab4dd06）</p>
+<p>问题：网关重启之后，被打断的交互回合只能得到一个笼统的「下一步做什么」。</p>
+<p>修复：恢复被打断的交互回合，重试之前要求先检查状态，结果未知的工具调用不会盲目重发。</p>
+<p>效果：重启后能接着干，同时不会把未知结果的调用重发一遍。</p>
+<p>⭑ 性能优化四条（813237b4c7、1b52d0aef6、4f91395363、43a0ea76ea）</p>
+<p>网关找被拒绝输入的记录改成一次带索引的查询，不再整份读 transcript；命令行身份解析做缓存，每次调用不再重新解析；会话清理整轮只列一次 transcript 目录，不再每个会话各列一次；凭据比较只解析真正要对比的平台。Kanban 的并发上限（max_spawn 等）改成每个 tick 重新读取，不再在启动时冻结，配置里改上限不用重启（e1040f3c07）。</p>
+<p>⭑ 卸载只删可证明是 Hermes home 的目录（0b23dce15b，配套 2a598648b2、08609b4b6e、e0137a0276、5b7afa49df、8ad4849395、0d6e611456、3b62a68d95、1bc2560232、4f22131c23）</p>
+<p>问题：hermes uninstall --full 对 HERMES_HOME 不做任何检查，HERMES_HOME 指向用户主目录（shell 里误 export，或 Hermes 的 .env 里设了）就会把整个 home 删掉，还照样打印 Uninstall Complete；保留数据模式会删 &lt;home&gt;/node、&lt;home&gt;/bin/uv 和 Windows 的 &lt;home&gt;/git；--data 会清空交给它的任何目录。</p>
+<p>修复：每种模式在第一步之前先校验 home，解析结果是文件系统根、用户主目录或其祖先、在安装目录里、或存在但没有 config.yaml / state.db / auth.json，就拒绝并以「Nothing was removed」退出（dry run 报同样的拒绝）；SOUL.md 和骨架目录不算标记，因为任何 hermes 命令都会种进去；整树删除拒绝本身是链接或 junction 的 home，且在删代码之前拒绝。配套修了保留被拒绝的命名 profile、--data 清空后后续代码卸载仍接受、残留 gateway socket 不再阻断不删 profile 的卸载、部分清理失败不再报成功等。</p>
+<p>效果：误设 HERMES_HOME 不再变成删库事故。</p>
+<p>⭑ CLI 掩码输入不再吃按键（e13cd95132、3c1976ba5c、f70091fba6）</p>
+<p>交互式输入密码、token 这类掩码提示里：按键序列被截断后按 Ctrl-C、回车、EOF 仍然生效；Linux 控制台的 F1~F5 不再被打进密钥；POSIX 上的方向键、Home、Delete 不再把转义字符写进掩码。</p>
+<p>⭑ Windows 长 bash 包装器改从文件执行（8a309aeb6e）</p>
+<p>Git Bash 会静默截断超过约 8186 个字符的 bash -c 参数；per-command 包装器被大量 passthrough 和 key_env 名字撑长之后尾巴丢失，所有终端和文件工具调用都报语法错误。现在超过上限就把包装器写进私有临时文件，由 bash -c 先 eval 再删掉。</p>
+<p>⭑ 其余值得知道的修复</p>
+<p>网关里钉在已被移除 provider 上的聊天，现在提示换一个模型，而不是提示去配新的 API key（aeb6b1e289）；脱敏把标签字段 dump、browser_cdp 错误、CDP URL 路径、分段 Tavily key、SendGrid key、netrc 转义 token 等各条路径补齐（6ceeec89d9、a62cb1a61e、3607a438dd、02c09cded7、ab38bb77bf、3b69753d67、b59a8c8c3b）；cron 重投递的 fire 不再重跑已经跑过的 slot，每次账本写入都会等短暂持有的锁；更新流程的 state.db 还原、rescue 副本、维护预留和 cgroup 保护的网关单元修了一大片。</p>
+    </section>
+    
     <section id="2026-12-01" class="day">
       <h2>Hermes 日报 2026-12-01：定时任务有了收件箱，插件目录一天净新增 93 个条目</h2>
       <p><strong>本期覆盖 11 月 30 日 ~ 12 月 1 日合入 main 的提交，共 699 个 commit（不含 merge），另有 2 个 merge。新增 88 个功能、168 个修复、6 个性能优化。</strong></p>
