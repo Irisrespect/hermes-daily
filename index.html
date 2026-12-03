@@ -38,32 +38,32 @@
 <li>凭证池与 auth 锁修一批：一个模型的冷却不再把整个 provider 停掉好几天</li>
 </ul>
 <p>桌面端：更新与 Bot 屏幕</p>
-<p>更新包后台预载（`081347d43a`）</p>
+<p>更新包后台预载（081347d43a）</p>
 <p>问题：桌面端的打包更新以前要先下载，再重启应用，用户在整个下载和安装阶段只能等。</p>
 <p>修复：Hermes 继续运行时在后台静默下载并暂存安装包，覆盖 Linux AppImage、macOS Squirrel/Zip、Windows MSIX App Installer；暂存状态以实时补丁推给渲染进程，暂存完成后更新按钮从 Update now 变成 Restart to update，点击后直接进入拆旧装新，停机时间降到个位数秒。设置 &gt; 关于 里新增「Prepare updates in the background」开关，选择写进 updates.json，可以关掉后台准备。</p>
-<p>配套修复：重设计的版本 pill 在等待更新时保留颜色（`3f29e0fe4e`），更新 pill 放回重设计状态栏右端（`3f153a6e96`）。</p>
-<p>Bot 实机屏幕与 Overview 合并（`b86ea30c06`）</p>
+<p>配套修复：重设计的版本 pill 在等待更新时保留颜色（3f29e0fe4e），更新 pill 放回重设计状态栏右端（3f153a6e96）。</p>
+<p>Bot 实机屏幕与 Overview 合并（b86ea30c06）</p>
 <p>问题：Bot 运行时的实机屏幕只能在一个单独的区域看，Items 又占着一个独立页面。</p>
 <p>修复：Overview 和右侧工具面板都能显示实时 Bot Computer Screen，Items 页并入 Overview（HADESK-194、HADESK-311）。工具面板插件支持可选的前置图标（tabLead），Bot Screen 使用机器人字形，位置和悬停表现与 Overview、Files、Terminal 一致；右侧面板关闭后重新打开，会恢复随面板隐藏的插件面板；Portal 标签的悬停图标用 :not(:last-child) 保护，没有前置图标的标签不会淡掉自己的文字。</p>
 <p>效果：边聊天边看 Bot 操作电脑，工具面板的标签行为统一。</p>
-<p>桌面端改版收尾（`61c7946f94`、`314b929044`、`7457a7b9f0`、`cdfb6730fb`、`c25002c03c`、`b531777462`）</p>
+<p>桌面端改版收尾（61c7946f94、314b929044、7457a7b9f0、cdfb6730fb、c25002c03c、b531777462）</p>
 <ul>
-<li>导航换成 Global Nav Sidebar 加 Foundations 03.1 页面标签栏，移除了列表面板，并把 Classic 窄屏、页面标签溢出、Command Center 面包屑、RTL、无障碍等边境情况一起处理（`61c7946f94`）。</li>
-<li>重设计不再统一使用 Portal 的深蓝底色，改为按当前主题的色板重绘，并新增纯黑内置主题 Noir；自定义皮肤下隐藏 Portal 的背景艺术开关（`314b929044`）。</li>
-<li>Plugins 与 Skills 页的头改成两行：第一行保留两个标签和卡片/列表切换，第二行放每个标签自己的搜索、筛选、排序和操作，Sort 从筛选弹层里移出成为独立控件；Connections 和 Messaging 保持单行（`7457a7b9f0`）。</li>
-<li>侧栏的边框弧线和前一代的紫色脉冲点，换成统一的状态指示器：10px SVG 前置字形，工作/停滞 1.2 秒转圈、委派/后台 2.2 秒虚线环、需要输入和未读为静态点，右侧补 Simple/Advanced 状态文字，另加琥珀色 attention token（`cdfb6730fb`）。</li>
-<li>Bot Mode 群聊界面按重设计的 Portal 聊天对齐：会话列几何、transcript 排版、代码块、房间头、成员状态、提及弹层和输入框都换成 Portal 的 tokens（`c25002c03c`）。</li>
-<li>Routines 的列表和详情按 Figma 265-04/265-05 对齐（`b531777462`）；显示标题统一为 Oswald Regular 400、字距 -1px（`aae21bc1e4`）。</li>
+<li>导航换成 Global Nav Sidebar 加 Foundations 03.1 页面标签栏，移除了列表面板，并把 Classic 窄屏、页面标签溢出、Command Center 面包屑、RTL、无障碍等边境情况一起处理（61c7946f94）。</li>
+<li>重设计不再统一使用 Portal 的深蓝底色，改为按当前主题的色板重绘，并新增纯黑内置主题 Noir；自定义皮肤下隐藏 Portal 的背景艺术开关（314b929044）。</li>
+<li>Plugins 与 Skills 页的头改成两行：第一行保留两个标签和卡片/列表切换，第二行放每个标签自己的搜索、筛选、排序和操作，Sort 从筛选弹层里移出成为独立控件；Connections 和 Messaging 保持单行（7457a7b9f0）。</li>
+<li>侧栏的边框弧线和前一代的紫色脉冲点，换成统一的状态指示器：10px SVG 前置字形，工作/停滞 1.2 秒转圈、委派/后台 2.2 秒虚线环、需要输入和未读为静态点，右侧补 Simple/Advanced 状态文字，另加琥珀色 attention token（cdfb6730fb）。</li>
+<li>Bot Mode 群聊界面按重设计的 Portal 聊天对齐：会话列几何、transcript 排版、代码块、房间头、成员状态、提及弹层和输入框都换成 Portal 的 tokens（c25002c03c）。</li>
+<li>Routines 的列表和详情按 Figma 265-04/265-05 对齐（b531777462）；显示标题统一为 Oswald Regular 400、字距 -1px（aae21bc1e4）。</li>
 </ul>
-<p>Routine 通知与子代理弹窗（`edfb695ada`、`86099dd301`、`4d7225ce74`）</p>
+<p>Routine 通知与子代理弹窗（edfb695ada、86099dd301、4d7225ce74）</p>
 <p>问题：Routine 跑完没有可见的结果入口，子代理弹窗里也看不到真实任务。</p>
-<p>修复：routine 结果进通知托盘，点开直达该 routine 页面（selectRoutine + /cron），按次可关闭；job 上记录 last_run_silent，[SILENT]、no_change、空 tick 不会被当成一次结果来通知；通知卡片做了全语言本地化（`edfb695ada`）。桌面端侧栏的子代理弹窗从 live-work roster 灌入真实任务（`86099dd301`），subagent.roster 带上了按 profile 隔离的活子任务（`4d7225ce74`）。</p>
+<p>修复：routine 结果进通知托盘，点开直达该 routine 页面（selectRoutine + /cron），按次可关闭；job 上记录 last_run_silent，[SILENT]、no_change、空 tick 不会被当成一次结果来通知；通知卡片做了全语言本地化（edfb695ada）。桌面端侧栏的子代理弹窗从 live-work roster 灌入真实任务（86099dd301），subagent.roster 带上了按 profile 隔离的活子任务（4d7225ce74）。</p>
 <p>MCP：命令行重做</p>
-<p>CLI 收成 6 个动词（`04cd5a8fd3`）</p>
-<p>`hermes mcp` 简化为 6 个动词，新增 get 和 logout，命令支持 --json 输出；删除 --connect-timeout；reload.mcp 从整体重建改为 diff 对账。</p>
-<p>内置 catalog 退场（`e1590c9129`）</p>
-<p>仓库内的 MCP catalog 被移除，REST 和 CLI 入口改成过渡桩：GET /api/mcp/catalog 返回空列表，POST catalog/install 返回 410 并指明改用 hermes mcp add；`hermes mcp install &lt;name&gt;` 打印等价的 add 命令并以 1 退出，catalog 与 picker 打印提示后以 0 退出；裸 `hermes mcp` 列出已配置服务器和用法。</p>
-<p>7 个线上 bug 与结构调整（`7dc5d2355a`、`b186100384`、`c0f8022a2c`）</p>
+<p>CLI 收成 6 个动词（04cd5a8fd3）</p>
+<p>hermes mcp 简化为 6 个动词，新增 get 和 logout，命令支持 --json 输出；删除 --connect-timeout；reload.mcp 从整体重建改为 diff 对账。</p>
+<p>内置 catalog 退场（e1590c9129）</p>
+<p>仓库内的 MCP catalog 被移除，REST 和 CLI 入口改成过渡桩：GET /api/mcp/catalog 返回空列表，POST catalog/install 返回 410 并指明改用 hermes mcp add；hermes mcp install &lt;name&gt; 打印等价的 add 命令并以 1 退出，catalog 与 picker 打印提示后以 0 退出；裸 hermes mcp 列出已配置服务器和用法。</p>
+<p>7 个线上 bug 与结构调整（7dc5d2355a、b186100384、c0f8022a2c）</p>
 <ul>
 <li>trust 不是 full 的服务器自报 readOnlyHint 为 true 时，不再被审批门和会话过期重放采信，并移除获取后的 TOCTOU 旁路。</li>
 <li>TUI 的 reload.mcp 按请求方 profile 隔离，不再把进程里所有 profile 的 MCP 一起拆掉。</li>
@@ -73,31 +73,31 @@
 <li>结构调整：discovery 拆出 tools/mcp/reconcile.py（&lt;1000 行），connection 统一 server_run/health/tool_rows 并加 generation fencing，热策略应用在 _refresh_lock 下串行，transport_identity_digest 对非 view key 失败即关闭（fail-closed）。</li>
 </ul>
 <p>审批：无人值守不再能写远端仓库</p>
-<p>同意权漏洞修复（`817088ebc3`、`34a314972c`、`1bb4fbde60`、`2adcf68027`）</p>
-<p>问题（#60056）：Kanban 卡片完成会唤醒订阅者的聊天会话，这个 turn 被当作有人在场的会话运行，需要审批的命令把审批卡弹进一个没人看的聊天，而 `gh pr merge`、`git push origin main` 这类命令根本没有被标记，于是无同意执行。</p>
-<p>修复：把 Kanban 唤醒命名为一种 turn 来源（kanban_wake，与 process_notification、delegation_result 并列），这三种来源的 turn 都视为无人值守审批上下文，由 approvals.unattended_mode（默认 deny）当场决定，不弹卡；用户插入消息会清掉来源，turn 重新算有人在场。deny 模式下拒绝 `gh pr merge`、`gh release create/delete`、`gh api` 的写操作，以及 push 到 main/master（含 --all、--mirror）；特性分支 push 在任何上下文都允许；有人在场的会话照旧不拦。补丁 `34a314972c` 保留边界：`hermes chat -q` 是人打进去的请求（person_asked），仍可 push 和 merge。</p>
-<p>同期还有一批 approval 修复在硬化命令词法解析（这批共 23 条 fix(approval)，含前面单独讲过的无人值守与 lineage 系列）：引号词按 shell 实际传参匹配、heredoc 结束行与替换体各自当独立脚本、算术 `&lt;&lt;` 当移位、`sh -c` 之后的载荷、`env -S`、以及 prlimit、flock、unbuffer、screen、tmux 包裹下的硬命令；push 参数以 &quot;git&quot; 结尾时不能藏住后面的 force flag，重定向不算 push 参数。</p>
+<p>同意权漏洞修复（817088ebc3、34a314972c、1bb4fbde60、2adcf68027）</p>
+<p>问题（#60056）：Kanban 卡片完成会唤醒订阅者的聊天会话，这个 turn 被当作有人在场的会话运行，需要审批的命令把审批卡弹进一个没人看的聊天，而 gh pr merge、git push origin main 这类命令根本没有被标记，于是无同意执行。</p>
+<p>修复：把 Kanban 唤醒命名为一种 turn 来源（kanban_wake，与 process_notification、delegation_result 并列），这三种来源的 turn 都视为无人值守审批上下文，由 approvals.unattended_mode（默认 deny）当场决定，不弹卡；用户插入消息会清掉来源，turn 重新算有人在场。deny 模式下拒绝 gh pr merge、gh release create/delete、gh api 的写操作，以及 push 到 main/master（含 --all、--mirror）；特性分支 push 在任何上下文都允许；有人在场的会话照旧不拦。补丁 34a314972c 保留边界：hermes chat -q 是人打进去的请求（person_asked），仍可 push 和 merge。</p>
+<p>同期还有一批 approval 修复在硬化命令词法解析（这批共 23 条 fix(approval)，含前面单独讲过的无人值守与 lineage 系列）：引号词按 shell 实际传参匹配、heredoc 结束行与替换体各自当独立脚本、算术 &lt;&lt; 当移位、sh -c 之后的载荷、env -S、以及 prlimit、flock、unbuffer、screen、tmux 包裹下的硬命令；push 参数以 &quot;git&quot; 结尾时不能藏住后面的 force flag，重定向不算 push 参数。</p>
 <p>账号、凭证与模型接入</p>
-<p>凭证池（10 条，`b3c481af9a`、`6d93e0bb19`、`b8357de1f8`、`520146b17f`、`224c604d0b`、`3930ce0023`、`019c38dcb1`、`943ce78149`、`615fde3815`、`eb9a3a7a33`）</p>
+<p>凭证池（10 条，b3c481af9a、6d93e0bb19、b8357de1f8、520146b17f、224c604d0b、3930ce0023、019c38dcb1、943ce78149、615fde3815、eb9a3a7a33）</p>
 <ul>
-<li>一个模型的冷却不再让已登录的 provider 整体被 bench 好几天（`b3c481af9a`）。</li>
-<li>bench 按限额类型区分，不再统一禁一小时（`6d93e0bb19`）；年付计划的 bench 会一直避开这个登录直到计划结束（`224c604d0b`）。</li>
-<li>还握着旧 key 的会话不再擦掉新 key 的冷却（`b8357de1f8`）；别的进程删掉的登录，会话不再换回去（`019c38dcb1`）。</li>
-<li>跨进程的 reset 会连同 cooldown 类型一起清除（`520146b17f`）；被替换的借用 key 与月度额度各管各的冷却（`3930ce0023`）。</li>
+<li>一个模型的冷却不再让已登录的 provider 整体被 bench 好几天（b3c481af9a）。</li>
+<li>bench 按限额类型区分，不再统一禁一小时（6d93e0bb19）；年付计划的 bench 会一直避开这个登录直到计划结束（224c604d0b）。</li>
+<li>还握着旧 key 的会话不再擦掉新 key 的冷却（b8357de1f8）；别的进程删掉的登录，会话不再换回去（019c38dcb1）。</li>
+<li>跨进程的 reset 会连同 cooldown 类型一起清除（520146b17f）；被替换的借用 key 与月度额度各管各的冷却（3930ce0023）。</li>
 </ul>
-<p>auth 与登录文件（`bdc70fb002`、`b70a0d888c`、`0c36f541e0`、`71c5b06913`）</p>
+<p>auth 与登录文件（bdc70fb002、b70a0d888c、0c36f541e0、71c5b06913）</p>
 <p>共享 auth.json 的不同 home（符号链接、只读目录、首次使用）统一取同一把锁，已有 auth.lock 一定是被取用的那一个；Windows 上读取撞上另一个进程保存时不再让加载失败；只读回退用 utf-8-sig 读。</p>
-<p>Anthropic（`086e618a29`、`db8b6a6584`、`d987010d6c`、`64308a795b`、`1008546cc6`）</p>
+<p>Anthropic（086e618a29、db8b6a6584、d987010d6c、64308a795b、1008546cc6）</p>
 <p>刷新凭证后保留 Claude Code 的订阅信息和 scopes；Keychain 无法跟随的登录不再被花掉或错标；401 之后刷新的是签发的那个凭证；只有端点真的返回了 scopes 才写给凭证写入器。</p>
 <p>性能与其他</p>
 <p>性能（7 条）</p>
-<p>侧栏派生计算 memo 化、折叠的 agent 卡片不再构建聊天列表、简化 pinned 排序从 O(S×P) 降到 O(S+P)（`2ad26fd5ef`）；OverviewPane 的流式抖动去掉、列表搜索延后、列表加 content-visibility（`f3606b2414`）；warm session.activate 转发 omit_messages（`3fccdcddba`）；纯 Python SDK 打进 .hpkg、PortableGit 裁掉 Tcl/Tk（`94d971f21e`）；共享 cwd 的会话每棵树只放一次（`51a98ddea5`）；unlink_files_older_than 每个条目只 stat 一次（`34e895f26f`）；served profile 的 secret scope 每次配置读取只构建一次（`293a2430cb`）。</p>
+<p>侧栏派生计算 memo 化、折叠的 agent 卡片不再构建聊天列表、简化 pinned 排序从 O(S×P) 降到 O(S+P)（2ad26fd5ef）；OverviewPane 的流式抖动去掉、列表搜索延后、列表加 content-visibility（f3606b2414）；warm session.activate 转发 omit_messages（3fccdcddba）；纯 Python SDK 打进 .hpkg、PortableGit 裁掉 Tcl/Tk（94d971f21e）；共享 cwd 的会话每棵树只放一次（51a98ddea5）；unlink_files_older_than 每个条目只 stat 一次（34e895f26f）；served profile 的 secret scope 每次配置读取只构建一次（293a2430cb）。</p>
 <p>插件与目录</p>
-<p>新增 atria 插件（`7a40c3e0ac`）：审计 WordPress 站点并逐步迁移到 Cloudflare 上的 Astro，包含审计、SEO 冻结、内容抽取、重定向、私有预发、逐 URL 校验和上线指南九个技能，以 /atria:audit、/atria:seo 等方式调用；是 Portable Agent Plugins v1 包、没有插件代码，每步先说明再询问，无人值守时会停下。Together AI 的 provider 插件更新（`9fbd64f288`），laso-finance 升到 1.1.6 并标记 verified（`d13b8ddeb2`）。</p>
-<p>单 owner 模型（`4b61dd1075`）</p>
-<p>Hermes 维持单 owner：登录只决定浏览器能不能打开 dashboard 或 Webapp，不产生第二个身份。内置 provider（basic、nous、session-token）声明 single_account；注册了自托管 OIDC 或未声明的第三方 provider 时，serve 启动日志打一次警告，`hermes doctor` 的 Dashboard Sign-in 显示为警告，Desktop 的 Web Access 面板带文档链接提示 multi_account_sign_in。</p>
+<p>新增 atria 插件（7a40c3e0ac）：审计 WordPress 站点并逐步迁移到 Cloudflare 上的 Astro，包含审计、SEO 冻结、内容抽取、重定向、私有预发、逐 URL 校验和上线指南九个技能，以 /atria:audit、/atria:seo 等方式调用；是 Portable Agent Plugins v1 包、没有插件代码，每步先说明再询问，无人值守时会停下。Together AI 的 provider 插件更新（9fbd64f288），laso-finance 升到 1.1.6 并标记 verified（d13b8ddeb2）。</p>
+<p>单 owner 模型（4b61dd1075）</p>
+<p>Hermes 维持单 owner：登录只决定浏览器能不能打开 dashboard 或 Webapp，不产生第二个身份。内置 provider（basic、nous、session-token）声明 single_account；注册了自托管 OIDC 或未声明的第三方 provider 时，serve 启动日志打一次警告，hermes doctor 的 Dashboard Sign-in 显示为警告，Desktop 的 Web Access 面板带文档链接提示 multi_account_sign_in。</p>
 <p>其他</p>
-<p>connectors 在 execute 失败时把结构化 details 透传到模型侧错误载荷，未知的 kind 值优雅降级为 code/message/hint（`4ca1d3b759`）。模型目录只保留每条模型线的最新版本，并删掉 12 个 OpenRouter 或 Nous Portal 已不再服务的 id（`ea238c692b`、`61ca5ad66f`）。`hermes update` 的 Web Access 警告在网关仍在服务时保留（`037b3db9cf`）。</p>
+<p>connectors 在 execute 失败时把结构化 details 透传到模型侧错误载荷，未知的 kind 值优雅降级为 code/message/hint（4ca1d3b759）。模型目录只保留每条模型线的最新版本，并删掉 12 个 OpenRouter 或 Nous Portal 已不再服务的 id（ea238c692b、61ca5ad66f）。hermes update 的 Web Access 警告在网关仍在服务时保留（037b3db9cf）。</p>
     </section>
     
     <section id="2026-12-03" class="day">
