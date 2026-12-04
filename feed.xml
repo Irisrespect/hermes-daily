@@ -5,8 +5,107 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Fri, 04 Dec 2026 06:51:37 +0800</lastBuildDate>
+    <lastBuildDate>Sat, 05 Dec 2026 06:44:29 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-05：桌面端设置页全面卡片化，项目对话跨设备同步</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-05</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-05</guid>
+      <pubDate>Sat, 05 Dec 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 4 日 ~ 12 月 5 日合入 main 的提交，共 488 个 commit（不含 merge），另有 18 个 merge。新增 24 个功能、305 个修复、22 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；这批提交的 commit 日期跨 12 月 2 日 ~ 12 月 5 日。</strong></p>
+<p>📌 今日要点：</p>
+<ul>
+<li>桌面端设置页与 Agent 设置页整体换成 Portal 卡片布局，插件与技能页改名 Hermes Market</li>
+<li>项目里的对话归属改走后台 sessions.project_id，桌面端、Webapp 和手机浏览器之间能同步</li>
+<li>MiniMax 目录加入 M4 和 M3.1-Flash，两个都是 100 万上下文</li>
+<li>MCP 新增交互式 /mcp 选择器，插件自带的 MCP 服务器也能统一开关；插件目录新增 Yogurt 会议记录</li>
+<li>桌面端可以用 SSH 直连远程主机自己的网关（实验开关，默认关闭）</li>
+<li>Windows 安装包去掉内置 Chromium，省 210 MiB；app.asar 从 8.83 MB 降到 326 KB</li>
+</ul>
+<p>桌面端界面：设置卡片化</p>
+<p>设置页与 Agent 设置页全面卡片化（3a6a68e7f1）</p>
+<p>问题：重设计已经把 Portal 的卡片语言铺开，但设置页和 Agent 设置页还是老式分段布局，Providers、Machines、About 这些页面各写各的间距和边框，左侧导航收起之后 Advanced 的几个子页也没地方进。</p>
+<p>修复：Providers 的账号、密钥、自定义端点、本地模型各自成一张卡，上面加一个独立的子视图切换器；Machines 合并成一张 32px 的概览卡，连接面板收进卡片，并链到 Web 访问；导航栏隐藏时，Advanced 的五个子页（外观、快捷键手势、Web 访问、托管更新等）变成标签页，带 roving tabIndex 和方向键/Home/End 导航；About 里的卸载、外观子页、快捷键、Web 访问、托管更新一并卡片化；Agent 设置页的卡片也对齐了同一套 surface token。</p>
+<p>效果：设置与 Agent 设置在 Portal 界面下是同一套视觉与间距，经典界面（Classic）不受影响。</p>
+<p>卡片留白与边框统一（fa871fcae1）</p>
+<p>问题：上一版卡片有的带边框、有的带内嵌双层面板，左右文字边线在不同页面差几像素，窄屏还会溢出。</p>
+<p>修复：新增 PageSection / PageSectionHeader / PageCard 三个共享原语，--portal-settings-inset 定为 24px（640px 以下 16px），卡片改成无边框的 5% 黑填充，只在表单控件和模型 provider 选择上保留边框；Global Settings、Agent Settings、Agents、Agent Overview、Routine、Connections、Library、Hermes Market 全部迁移到同一条文字边线；同时用真实 Chromium 在 600/1280/1440/1600/1920 五个宽度、明暗两套模式下跑布局契约测试，断言无横向溢出。</p>
+<p>效果：所有重设计页面共用一条左对齐线，深浅色下都不会出边框。</p>
+<p>插件与技能页改名 Hermes Market（a77e05ff95）</p>
+<p>问题：侧栏叫 Plugins &amp; skills，页面标题、命令面板、路由卡片各叫各的，标签工具栏的 sticky 控件上带 overflow，窄宽度时把筛选和更多按钮挤出去。</p>
+<p>修复：重设计里的侧栏、页面 H1、命令面板、路由卡片、加载骨架统一改成 Hermes Market，经典界面仍保留 Capabilities；标签工具栏去掉 overflow，第二行留出纵向空间并允许换行，搜索框在 8~24rem 之间收窄，不再挤压 Filters 和「···」。</p>
+<p>效果：一个入口一个名字，工具栏不再被裁切。</p>
+<p>插件目录只保留卡片视图（2291a0c841）</p>
+<p>重设计里的插件目录总是渲染卡片/发现视图，即使本地存着旧的列表偏好也不会再出列表；经典界面仍保留卡片/列表切换。</p>
+<p>工具抽屉自动收起（8fe6f1e1cd）</p>
+<p>问题：一轮对话里手动展开的工具调用抽屉会一直挂着，agent 往下走之后消息里堆着一堆展开的旧工具步骤。</p>
+<p>修复：工具行和工具组默认折叠，展开用 460ms 高度曲线、收起用 380ms 透明度；用户在一轮进行中自己打开的抽屉，会在 agent 开始下一步（新的思考块、跑外的工具调用、第一个回复 token）时收回摘要行；已结束的轮次里抽屉直接折叠，刷新后也不再恢复上次展开的状态。</p>
+<p>效果：消息流保持紧凑，聚焦回到正在发生的那一步。</p>
+<p>配套的界面修复</p>
+<ul>
+<li>收藏、书签、闪电三个图标换成实心的像素网格填充（0009d16859）。</li>
+<li>全局导航的缩放显隐、锚定在图标上的提示红点、拖拽释放收尾重做（d77ded8c95）。</li>
+<li>审批模式有了自己的盾牌图标，不再和其他模式共用（a3976518ef）。</li>
+</ul>
+<p>桌面端：侧边栏、项目与多网关</p>
+<p>项目对话归属跨设备同步（ae1ceec6c0）</p>
+<p>问题：桌面端把对话归进项目，靠的是本地的 workspace 目录记录；换到 Webapp 或手机浏览器，同一个对话看起来还在老地方，路径型项目以外的项目更是各设备各记一套。</p>
+<p>修复：桌面端和 Webapp 的新旧两套项目流程都接到后台 sessions.project_id 上，桌面端、Webapp、移动浏览器共用同一份归属；归档状态、后端支持与否都按 owner 正向探测；在重设计侧栏里移动对话、新建对话并归入项目、从项目移除、精确撤销，都改成对 /api/sessions/{id} 做只改元数据的 PATCH，不再调用 session.workspace.move；只有后端没有 project_id 的目录型项目才回退老路径；新建对话时按草稿带上 project_id，只有在后端明确报未知字段时才丢掉。</p>
+<p>效果：一个对话归到哪个项目，在所有设备上是同一个答案。</p>
+<p>统一侧边栏不再串网关（8017ab799d、7130751544、7646100738）</p>
+<p>问题：多机器、多 profile 的侧边栏里，被另一个网关持有、但当前在跑的会话会被误判成本机或当前网关的行：统一视图里本该属于别的机器的行被「清理」掉；压缩过的对话沿着谱系根混进来；刚结束的对话在 30 秒结算宽限期里跨网关显示；限定某个网关时，别的网关正在跑的会话会带着运行中的小圆点出现在这一栏里。</p>
+<p>修复：来源过滤只作用于限定了网关的列表；提交时先把实际发出请求的后端记进一个只在侧边栏用的账本，等第一条事件证明来源；把外来会话的每一个谱系别名（包括刚结算的）都从保留集合里排除；新增 liveSessionIdsOutsideSource()，把忙着的运行时映射回它自己的连接，再从保留集合里剔除。</p>
+<p>效果：每个网关的对话都待在自己的栏里，运行状态不再串台。配套：给另一个网关的对话标已读会发到那个网关（4606946979）；新建 Agent 在按下 Create 之前不再往磁盘上写 profile（331b75404c）。</p>
+<p>模型：MiniMax 新成员</p>
+<p>MiniMax-M4 进目录（e2a279fee2）</p>
+<p>MiniMax 的 minimax / minimax-cn / minimax-oauth 目录加入 M4，100 万上下文；M4 一直思考，所以走 OpenAI 兼容路由时不会给关闭思考的请求，自定义端点也只发最低档的 reasoning_effort（558c65cfec）。</p>
+<p>MiniMax-M3.1-Flash 进目录（e708e839a4）</p>
+<p>M3.1-Flash 同样是 100 万上下文，推理强度走 adaptive，自定义 OpenAI 兼容端点同样不发 reasoning_effort none（ec62180acd）。</p>
+<p>默认模型的一来一回（b7585134bc、26e69e54d1）</p>
+<p>中间有一版把这三个 Minimax 目录收成只剩 M3.1-Flash，让默认解析到它；随后发现 get_default_model_for_provider 取的是列表第一个，Flash 独占会让非交互场景的默认模型跟着变，于是修正为把 M3 放回首位、Flash 追加在后。当前主线目录顺序是 M4、M3、M3.1-Flash，默认解析到 M4。</p>
+<p>MCP：交互式选择器与插件 MCP</p>
+<p>交互式 /mcp 选择器（2efc04f398）</p>
+<p>问题：MCP 服务器多了以后，命令行只能一条条加/删/查，插件自带的 MCP 服务器又走另一套开关，用户分不清哪些能关。</p>
+<p>修复：新增 hermes_cli/mcp_picker.py，/mcp 变成一个可上下移动、勾选开关的交互式列表；插件自带的 MCP 服务器和普通 MCP 服务器统一走同一套启用/禁用接口，桌面端连接页与斜杠命令注册表同步接上。</p>
+<p>配套：选择器后来迁到 curses_ui 实现，服务器自报的显示文本做了清洗（避免把不可信内容原样画到终端），保留通配符过滤与同步一致性的快照（cf46708072）。</p>
+<p>MCP 协议与信任收紧（60c82ecbb0、f9660bdf14）</p>
+<p>自动协议翻到 MCP SDK v2 的 server/discover 优先：先打发现接口，旧服务器返回 404 再回退；策略抽成 fail-closed 的 policy.py，已废弃的时序参数打印警告，CLI 重载从整体重建改成差异对账。信任层把 ServerSpec 改成失败即拒，工具摘要取全量，热更新可并发，MCPManager 的 scope 隔离收紧。</p>
+<p>插件目录：Yogurt 与两个更新</p>
+<p>Yogurt（1009a1221b）是本地会议记录应用，通过 stdio 的 MCP 服务器读取会议笔记、摘要、转写、参会人信息和日历，还能跨会议提问；要求本机安装 Yogurt 并在设置里打开 AI apps，首次启动会通过 npx 拉 yogurt-mcp，不做网络请求也没有遥测；改名、归档、编辑、删除会议和开始/停止录音这些写操作需要 Yogurt 里再开一个默认关闭的开关，包本身标记为不受信任，非只读工具每次都要审批。另有 OpenMail 更新到 0.4.3（e7acc2e08a）、compartment 更新到 4.17.0（cd66e2af1f）。</p>
+<p>桌面端：SSH 直连远程网关（实验开关）</p>
+<p>接入远端主机自己的网关（544891f24b）</p>
+<p>问题：桌面端连 Linux/macOS 上的 Hermes，一直是自己起一个私有的 serve，退出就把远端的 agent 一起收掉。</p>
+<p>修复：新开关 --ssh-gateway-attach 下，连接时在远端跑 hermes gateway attach 拿到 api_origin，再开一个 hermes gateway tickets 服务，每个 socket 拨号拿一张按主机命名的票据、每个 REST 请求拿一张按 profile 命名的票据；连接前先 probe 远端是否支持这套命令，只有明确答复才走私有 serve 回退，超时按 75 秒预算重试一次，两次都落在 180 秒的启动等待里，失败就给明确错误。</p>
+<p>配套：接上之后断开、退出、删 profile 只做 detach，不再杀远端进程，退出确认文案改成「agent 会继续运行」；托管更新遇到已接管的远程会逐行跳过并提示在远端跑 hermes update（d1c5127dba）。底层新增 SshConnection.openLines，在 SSH 控制连接上开一条常驻远端命令做 JSON 行请求/回复，行内容不写日志（38464ba71c）。profile 名不合法时直接拒绝接入（1941b4c5a4）。</p>
+<p>Windows：Store 版启动与更新恢复</p>
+<p>识别 Store 安装的包别名（b23d963831）</p>
+<p>Microsoft Store 安装的包会给每个启动器声明一个 app execution alias，Windows 把它放在包专属目录和共享的 WindowsApps 目录两处，后者只会指向抢到这个名字的那个包。新逻辑只把真正的 app execution link（看重新解析点）当别名，共享路径还要求链接自身数据指向本包才认；登录启动器据此决定跑 python -m hermes_cli.main、还是跑包别名，别名不可用时给出明确提示。</p>
+<p>配套：登录任务改用包别名激活 MSIX 网关任务，不再用任务计划程序里没有包身份的 WindowsApps Python 镜像，别名缺失时直接拒绝而不是注册一个必然失败的任务（638e032419，修 #154335）；新增「路径是否落在已安装 Windows 包内」的判断（be93c8c121）。</p>
+<p>更新之后把 Windows 后端拉回来（be1dcdc2a6）</p>
+<p>问题：Windows 上更新会先停掉 dashboard / serve，但读进程 argv 的快照只在非 Windows 上跑，于是每个被停掉的后端都被记为「无法自动重启」，地址一直是黑的。</p>
+<p>修复：Windows 也读每个进程的 argv；重启时用 Windows 的脱离方式启动（start_new_session 在 Windows 上无效，之前的重启进程会挂在更新的控制台和作业上一起死）。另外更新只停并重启 hermes.exe 启动器下面的子进程，不再动启动器本身（85755bf74f）。</p>
+<p>体积与性能</p>
+<p>安装包去掉 Chromium（e271ab6715）</p>
+<p>问题：Windows 和 Linux 的桌面包还把 Chromium 塞在密封的 tools store 里。</p>
+<p>修复：沿用 macOS 的做法，桌面包不再内嵌 Chromium，第一次用浏览器时按需装到可写目录（受 security.allow_lazy_installs 控制），pm doctor 把缺失的 Chromium 当软缺失。</p>
+<p>效果：Windows x64 省 210 MiB、Windows ARM64 省 210 MiB（通用 msixbundle 省 420 MiB），Linux x64 约 198 MiB、ARM64 约 196 MiB。</p>
+<p>桌面端打包瘦身（88e76f7d10、d0fa941bca）</p>
+<p>Electron 主进程包改成压缩 + 按需拆分：本地皮肤与插件安装从 yaml 换到 js-yaml 去掉重复解析器，通知、git IPC、插件安装/卸载、更新器客户端、bootstrap、VSCode 市场等子系统改成动态 import，开启 esbuild 代码分割与 minify。同时把 electron-builder 的 files glob 收窄到 dist/** 与 package.json，resources/app.asar 从 8.83 MB 降到 326 KB（-96.3%）。</p>
+<p>启动与渲染（2a58a10a2b、b994dd560e）</p>
+<p>启动时先用按机器+profile 存下的最近一页侧边栏快照画出来（最多 200 行、8 个 scope），不等第一个列表 RPC 返回；真实数据回来后合并覆盖，被缓存的只是已渲染的侧边栏元数据，消息预览不落盘。代码块高亮改成只在高亮器进入视口附近才挂载，共享一个 IntersectionObserver，滚动离开不再取消高亮。</p>
+<p>工具链与 CI（e62e699f4d、4ca58d4941、f201040164、3fb4f802bd、f3ae6a0d04）</p>
+<p>JS 工作区的 ESLint 换成 Oxlint、Prettier 换成 oxfmt 0.79.0、类型检查换成 tsrs；tests-js 提速约 10 倍并删掉失效的可视化 E2E 与源码文本检查；Python 单元测试改成持久 pytest worker 池、24 个 worker 超配调度。</p>
+<p>其他用户可见修复</p>
+<ul>
+<li>对打开着的 SQLite 数据库执行 read_file 不再顺带释放本进程的锁，避免别的进程趁机 checkpoint 并删掉 WAL（058cd4c87d，修 #162877）。</li>
+<li>Webapp 不再拦截 Ctrl/Cmd+1~9，浏览器切标签恢复；同时 Linux 上 Alt+1~9 也不再被抢（f737350100）。</li>
+<li>Telegram 空闲重启前先把已取到的更新结算掉（a34974768b）。</li>
+<li>WhatsApp 桥接无法解密入站消息时不再报健康（543082c703）。</li>
+<li>更新通道改为从根配置按安装实例解析（99445c96d5）。</li>
+<li>hermes dashboard 与 hermes serve 增加只打印的弃用提示（0bcab1caa6）。</li>
+<li>单独跑的 Web 端 socket 可以中继到网关（默认关闭，e33ac0a056），中继时会保持网关存活并说明连不上的原因（6ac78ed62a）。</li>
+</ul>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-04：桌面端更新包后台预载，MCP 命令行重做</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-04</link>
