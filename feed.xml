@@ -5,8 +5,89 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sat, 05 Dec 2026 06:44:29 +0800</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 06:53:57 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-06：桌面端分页重做、群聊工具调用可见，插件目录新增 64 个条目</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-06</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-06</guid>
+      <pubDate>Sun, 06 Dec 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 5 日 06:30 至 12 月 6 日 06:30 之间新出现在 main 上的提交（提交日期跨度 12-04 ~ 12-06），共 788 个 commit（不含 merge），另有 5 个 merge。新增 65 个功能（其中 42 条是插件目录条目，对应插件目录 yaml 新增 64 个、修改 76 个）、322 个修复、8 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端：聊天字号终于作用于工具行、耗时、时间戳这些元信息行，字体选择也覆盖到键帽、标签、状态栏这些等宽字体位。</p>
+<p>性能：侧边栏项目对话每页 25 条、聊天历史改用消息游标分页、首屏直接带工具输出预览，项目列表只构建打开的那个项目。</p>
+<p>群聊：成员的工具调用在回合结束后不再消失，回复下方能看到每个工具的名称、状态和耗时。</p>
+<p>Bot Mode：Agents 页和侧边栏开始按 Bot Mode 的 roster 分区排列，可以移动、新建、折叠。</p>
+<p>工具链：走网关的聊天里 cd 之后 execute_code 和相对路径终于跟着走；进程目录被删不再让 execute_code 整体失败。</p>
+<p>编辑器：Python 用 ty、TS 用 tsrs 做编辑检查，速度和内存都明显低于 pyright / tsserver，失败时回退。</p>
+<p>重点条目：</p>
+<p>桌面端显示：字号缩放与字体层（249d9eb1a5、a231aeb1d6、d129c434ee、6feddf57a7、ad8dd71c5f、df28e44f24、ca873dfa30）</p>
+<p>问题：重设计的外观字体选择只作用于标题和正文两层，所有走等宽字体的行（侧边栏键帽、状态栏标签、标签页元数据、标签、状态、说明文字、agent 自己的话）直接使用等宽字体变量，选什么字体都进不去。聊天字号只放大了正文，工具摘要行、工具步骤与耗时、实时计时、时间戳、系统消息、群聊发言行都钉在 12px，无论选哪一档都不变。</p>
+<p>修复：新增一层 signal 字体变量，由所选字体主导、回退到等宽字体，48 处声明迁到这一层；等宽字体只留给代码、路径、ID、slug 和原始后端输出。聊天视图作用域改为从聊天字号档位推导元信息与正文的缩放步长，默认档取 1 所以外观不变。</p>
+<p>效果：调字号时工具行、diff 的加减行数、文件编辑计数、/usage 用量仪表、群聊作者与输入提示行一起缩放；换字体时键帽和标签也会跟着换，代码块保持等宽。</p>
+<p>桌面端：截断标题悬停显示全文（2aa1eaff1d）</p>
+<p>问题：侧边栏会话标题、子 agent 任务名、输入框上方状态、PaneTab 标签页标题被截断后看不到全文，之前只有部分位置用原生 title 属性。</p>
+<p>修复：OverflowTip 只在标签真的被截断时出现，悬停 350 毫秒或键盘聚焦立即弹出，气泡本身可悬停并且 Esc 可关闭；侧边栏置顶机器标签、子 agent 弹层任务名、输入框状态与子 agent 任务标题、标签页标题都套上同一套提示。</p>
+<p>效果：长标题能看到全文，且不会挡住整行的点击和右键菜单。</p>
+<p>桌面端：内联图片预览加高度上限（ef7c163534）</p>
+<p>问题：之前一次改动把预览高度包络提到 70vh / 40rem 并留了 26.25rem 下限，但 16:9 横图在 40rem 宽度下只有 22.5rem 高，提高上限对横图没有作用，反而让 1:1 方图和 9:16 竖图超出聊天可视区被裁切——1280×800 下预览高达 560px，可用区只有 493px；灯箱也只比内联框高 8.6%。</p>
+<p>修复：保留 40rem 宽度上限（640×360 横图仍占满消息列），高度按聊天可视区收敛。</p>
+<p>效果：方图和竖图不再被裁，预览与灯箱之间有明确的高度差。</p>
+<p>桌面端：关于与更新页的版本号标明身份（8d68239721）</p>
+<p>问题：关于与更新页并列显示四个版本号，没有说明各自是谁；高级构建详情又重复一遍版本、本机与连接的后端编号。</p>
+<p>修复：版本卡片逐项命名桌面应用、本机 Hermes agent、远端网关上的连接机器；本机 agent 与桌面端同版本时合并为一行；高级构建详情不再重复这些数字。九个语言包同步更新。</p>
+<p>效果：用户能分清桌面端版本和 agent 版本，不再把两个数字混着看。</p>
+<p>桌面端性能：项目与消息分页重做（76a0edcee1、a8215d9a75、ff763deed2、5736dd0e09、09215ff9d2、2d4f3b091a）</p>
+<p>问题：侧边栏项目对话一次性拉全，聊天历史用 offset 分页，消息里每条工具输出都带完整内容，项目会话快照把所有项目都建出来。</p>
+<p>修复：侧边栏项目对话每页 25 条加载（HADESK-355）。聊天历史改用不透明的 keyset 游标（before_cursor / has_more / next_cursor），SQLite 与内存后端、FastAPI 与 APIServer 两端对齐，保留工具预览 2048 字符、压缩多段血缘连续、只读老库，老网关回退 offset；桌面端在有游标时不再发 offset，拿不到更多就立即收起「显示更早」，后台同步刷新时保留更深的游标边界，保留期回退后回到 offset（HADESK-354）。工具输出预览改为首屏下发（2048 字符）+ 单条按需展开，配一个有界的按 profile 隔离的展开缓存和本地化预览条 + 显示全部开关，本地已持有的完整输出不会被后台刷新覆盖（HADESK-352）。projects.project_sessions 只构建当前打开的项目；分页成员扫描去掉 preview 子查询；已保存的连接只在会话列表请求需要的改动出现时才读。</p>
+<p>效果：大项目和大会话的首次打开、滚动加载都变轻，工具输出不再一次性把整段日志塞给客户端。</p>
+<p>群聊：成员工具调用保留在房间日志里（196316e1ad、5aa6f43c8e、a15f20739b、83cbfbb4d6、aac96d6e09）</p>
+<p>问题：群聊里托管成员的工具使用只表现为「当前正在跑的那个工具名」（member_activity.tool），回合结束就消失，回看时完全看不到这个成员刚才做了什么。</p>
+<p>修复：成员会话的事件流本来就收到每个 tool.start 和 tool.complete，现在额外保留一份本回合已完成调用的有界列表：工具名、成功或失败、耗时；不保留参数与结果，因为房间日志会复制到每个成员的网关。回合结算发布之后，这份列表作为一条新的 turn.tools 事件追加，事件 id 固定所以重试最多加一条；房间没有空间或追加被拒时整条记录略过，回合照常结算。桌面端在重设计外壳的 Advanced 模式里读这条记录，用与一对一聊天相同的工具组件画在成员回复下方：一条运行摘要加每行工具名、错误状态、耗时，不带参数；Simple 模式、经典外壳、不发记录的老网关保持原样。</p>
+<p>效果：群聊回看能看到每个 bot 用了哪些工具、成功与否、各花多久；记录超出上限时会写明省略了多少条；MCP 服务器名不会外露；名字以十六进制结尾的 MCP 工具也不会丢标签。</p>
+<p>桌面端：Agents 页与侧边栏按 Bot Mode 分区（47547e2064、2ff95794dd）</p>
+<p>问题：重设计的 Agents 页和侧边栏 Agents 列表是平铺的，经典 Bots 面板里的 roster 分区只有那个面板自己读。</p>
+<p>修复：两个界面读同一份分区列表与成员归属，按存储顺序分区、未归档的排在最后 Unassigned；侧边栏里分区嵌在每台机器下面，一台机器没有归档内容时就是普通列表；Agents 页每个分区带自己的标题，空分区保留标题。每个分区可折叠且折叠状态随侧边栏自身的折叠记录持久，搜索时全部展开；分区内排序不跨分区。没有分区或 Bot Mode 关闭时与以前一致。第二阶段加了移动能力：agent 菜单（kebab 与右键）出现「移动到分区」「新建分区」「从分区移除」，Agents 页加「新建分区」按钮，都只在 Bot Mode 加载时出现。重设计没有 Bots 面板，所以它的 headless roster 发布器会根据 agent 自带的 id 和名字，把别的桌面端归好的分区读到本机列表里，但只读不写，后台发布会把过期分区写回 agent。</p>
+<p>效果：一个账号下 bot 多了以后，界面结构和你自己的分法一致，不用再回经典面板整理。</p>
+<p>设置与输入框（d1b80ca073、78d8571396、076ab14cdd、13cdabae0c、39c8920374）</p>
+<p>设置搜索（d1b80ca073）：外观、高级配置、键盘快捷键这些长页面顶部加了高对比的搜索框，命中结果按所在子页分组；设置左侧导航菜单里也有搜索，页内 Ctrl+F 直接查找设置项；折叠的卡片命中时自动展开，深链接目标会先展开外层折叠再高亮那一行，参数在行显示后清掉。改动是把八个功能与修复提交压平到 origin/main，让设置页改造与搜索能力一起留下。</p>
+<p>Connections 开关即时保存（78d8571396）：工具开关每次改动立即通过策略保存写入，写入中禁用；区域批量操作只写一次并给一个可用键盘操作的撤销提示，失败回滚并提供可重试提示，冲突时重新加载后报告；原来的保存栏、未保存计数与「一起保存」文案删除。还处理了撤销提示过期（新编辑、外部同步、卸载时失效）、失败后的乐观状态对账、写入串行时用 aria-disabled 保留焦点、StrictMode 二次挂载后撤销仍可用。</p>
+<p>Command Center 并进设置（076ab14cdd）：重设计里 Settings 新增 Usage 与 System 两页，Usage 是 Command Center 的用量面板加全 agent 筛选和 Portal 账单链接，System 放状态一览、Troubleshooting（原 Maintenance）与日志查看器，默认折叠；菜单里 Usage 插在 Account &amp; Plan 之后、System 插在 About &amp; Updates 之前，状态弹层取消；重设计移除 Command Center 状态栏图标、Ctrl+. 快捷键、命令面板入口和 Sessions 标签，/command-center 深链重定向到 Settings；Account &amp; Plan 里的用量段改名为 Plan limits。</p>
+<p>Portal 输入框（13cdabae0c）：合成一行 50px 的输入行，向上长成文本行与操作行；带轮换占位文案、听写条带（可停止并发送）、拆分的声音选项、Talk to Hermes 条带、提示气泡、live region 和语音指标约定。</p>
+<p>右侧抽屉动画（39c8920374）：右侧抽屉换成线条揭示动画与手绘风格的关闭叉。</p>
+<p>Hermes Market 修正（123a8c7809、f17f865b8c）</p>
+<p>分类下钻现在打开成自己的页面并从顶部开始，「返回」恢复调用方离开时的筛选与滚动位置；详情弹窗关闭按钮放在固定深色圆盘上、用白色图标，浅色和深色主题下都清晰；Portal 结果卡片统一高度、页脚对齐同一基线，bento 单元格在紧凑变体按内容定高时也填满整行。经典界面保留原来的瀑布布局和分类筛选行为。另外 Hermes Market 里暴露了技能锁开关和可见的编辑器。</p>
+<p>编辑器检查：ty 与 tsrs（1a5f5ec638）</p>
+<p>问题：Python 和 TypeScript 的编辑检查一直走 pyright / tsserver，启动慢、内存高。</p>
+<p>修复：Python 编辑先交给 Astral 的 ty，TypeScript / JavaScript 编辑先交给 tsrs（Rust 版 TypeScript 7 检查器），再回退到 pyright / typescript-language-server。两个服务在注册表里登记，tsrs 直接执行原生二进制不套 Node 包装，两者都不运行工作区自带的代码所以非可信工作区也允许；没有 shellcheck 时不再启动 bash-language-server（它此时不产出诊断还占约 260MB）。安装配方固定 ty==0.0.112（pip）与 tsrs@7.1.0-beta.tsrs3（npm）。同一个扩展的多个服务都是候选，第一个未禁用且对这个根目录未损坏的服务负责该文件，支持命令覆盖。热判定现在写在写入结果里返回，不用等后续工具结果。</p>
+<p>效果：仓库实测 ty 抓到和 pyright 相同的植入错误，内存 275MB 对 1.07GB，单次编辑 17 毫秒对 400 毫秒；tsrs 检查 apps/desktop 用 0.6 到 1.3 秒（原来 36 秒），内存约 1GB 对 2.5GB，单次编辑约 20 毫秒。</p>
+<p>模型：Codex 900K 上下文（2d0d13951e、af7f034aad、3721fcf998）</p>
+<p>问题：哪些 Codex 模型能用 900K 大上下文，由一份写死的模型允许列表决定。</p>
+<p>修复：改由账号自己的 Codex 目录判断——目录发布的最大上下文大于默认上下文时给出 -900k 选项，预算取 900K 和目录值的较小者；相等的、缺失的、格式错误的窗口都不给选项也不报错，隐藏的行不给选择项；旧允许列表只作为离线兜底，保存过的 -900k 选择继续能解析并继续发送裸 slug。桌面端把一个提供方的 X 与 X-900k 合成一行，选项浮层里多一个「多少 K context」开关（用目录里的真实预算，例如 872K），与 Thinking、Fast、Daybreak 并列，切换就是在两个 id 之间换会话；会话跑 -900k 时 X 显示已选并带预算徽标，输入框的选项胶囊同样有这个开关；子 agent 路由编辑器把 X-900k 折进 X，提供 Context: Standard / Extended 并按路由存 -900k id，老路由仍能加载。命令行、hermes model 命令、TUI、消息平台、ACP、dashboard 这些入口继续直接列出 -900k id。另外给 GPT-6.2 Sol、Astra 和 gpt-6.1-terra 补上了 -900k 选项。</p>
+<p>插件目录（a09b1988ea、9cfe71fdaa、3bf67805aa、99e81eeb11、19cccf7cf5）</p>
+<p>这一批共 42 条 feat(plugin-catalog) 提交，对应插件目录 yaml 新增 64 个、修改 76 个。新条目例如 nvidia-bionemo、Orthogonal、Juicer（社交数据、订阅源与发布，托管 MCP）；重新 pin 的有 stav、webrouter、Pushary、digital-marketing-pro、Yandex Search、ace 等。维护者审阅过的扫描结论现在绑定到被审阅的具体行和 pin 住的字节，并在桌面端回复里展示；任何非展示性改动都要经过 reviewed_scan_findings 检查。语言包新增 hermes-lang-no（挪威语新诺斯克与博克马尔），模型供应商目录新增 UnleashedAPI。</p>
+<p>平台：serve / dashboard 与显示中继（99fa22df1f、3f6148f45c、abf1b7d79d、11209237e8、4b52fc49ba）</p>
+<p>独立的 hermes serve / hermes dashboard 现在默认走该 home 的网关：每个 /api/ws 套接字把回合交给网关接收并运行，dashboard.sessions 设成 legacy 才保留原有的进程内分发；serve 归属的验收用例在键未设置时通过，原来的 known_failure 包装去掉，另有一个用例证明 legacy 退出路径仍在 serve 里跑回合。Hermes Cloud 的 agent 在 dashboard 上默认只看自己的会话。显示中继修了三处：中继的 viewer 只接受来自它自己 display.observe 应答的准入；viewer 掉线时人自己的屏幕租约保留；/api/display/ws 转发到签发这张 viewer 票据的那个网关。</p>
+<p>工具链：目录跟踪、被删目录与 cron（7af1f62fc6、dc1cc47dc6、07846ca542、d5df86b4a0、0fe42685d0）</p>
+<p>问题一：走网关的聊天（本地 hermes chat、消息平台）里，终端把会话目录记在会话 key 下，而 execute_code、文件工具、终端环境准备、中继作用域和委派子 agent 都用回合的 task id（也就是 session id）去查。TUI 和桌面端两个 id 是同一个字符串所以没有问题；网关聊天里 cd 进项目之后，脚本和相对路径的 write_file 还在会话启动目录里执行，连在那启动的 helper agent 也是。修复：目录记录只保留一个 key，由 tools/terminal_tool.py 的 session_cwd_key 一处算出（绑定的会话 key，否则任务 id）。</p>
+<p>问题二：进程的当前目录被删掉（worktree 移除、临时目录清理）后 os.getcwd() 抛 FileNotFoundError，_resolve_child_cwd 失败，每次 execute_code 都挂。修复：新增 agent.runtime_cwd.process_cwd()，目录消失或不可读时返回空串，tools/ 下每一处裸 os.getcwd() 都改用它，并加一条 AST 守卫防止新增未保护的调用；search_files 在会话目录被删后仍能回答，路径提示与 gitignore 过滤不再依赖会话目录。</p>
+<p>问题三：从聊天里起的 cron 运行有了自己的身份后，顺带丢掉了该聊天的审批——--yolo 模式起的任务，execute_code 会被 approvals.cron_mode 拒绝。修复：审批行为回到 main 的样子，目录仍然按运行自己的 task id 记录。</p>
+<p>效果：在网关聊天里 cd 进项目后，execute_code、相对路径、子 agent 都跟着目录走；删了目录也不再让整类工具报错。</p>
+<p>压缩：超时不再误杀回合（055d90ee11、10c031d8d3）</p>
+<p>问题：回合中的 pre-API 压缩等待超时，就直接以 compression_exhausted 结束回合并让网关自动重置会话，哪怕请求还装得进模型窗口（慢速本地摘要器下实测 270K 装 360K 窗口）。回合开始的 preflight 在超时后已经会发送装得下的请求，两个闸门判断不一致。</p>
+<p>修复：抽出 timed_out_request_fits_window 共用同一个判断，装得下就照常发送，超窗口或窗口未知才结束回合。反过来，供应商已经拒绝过请求时本地估算不算证据，强制复查仍然失败关闭（窗口只会在错误带可解析上限时收缩）。超时那一趟的记账也退回去：不占一次尝试、不锁住本回合后续的压缩。</p>
+<p>效果：慢摘要器下回合不再被无故重置。</p>
+<p>状态与网关：批量清理与唤醒（6ec48db36b、b49e4ff02d、7ed98dc18f、baaa02a8ec、81b0888eda、033c9f1baa、acc0ebd772、41eaac0771、124f33bf49）</p>
+<p>批量清理会话拆成有界的写事务；跨批次删幽灵会话前先清掉 parent_session_id；部分清理的提前停止收窄到锁竞争；用 generation 计数器加跨路径唤醒消除丢失唤醒；只把压缩延续边分组、O(1) 做会话去重；保留父压缩链。压缩标记方面：丢掉合并标记不再破坏消息缩进，保存的待办列表后面不再多出标记，标记不会出现在合并后的消息里，回合之间的压缩完成后不再显示一条没人发过的消息。</p>
+<p>其他值得记的</p>
+<ul>
+<li>桌面端的 Chat 字号缩放也覆盖到群聊房间的暂停/继续行、工具 diff 与命令输出行、/usage 仪表（ca873dfa30、df28e44f24、ad8dd71c5f）。</li>
+<li>会话时间轴栏现在列出每个压缩分段的提示词（cb8bb97d9d）；steer 行保存着本回合的提示词时，它自己显示那句话、只显示一次（00016e89fa、b8730b62b9）。</li>
+<li>dashboard 在网关启动中或排空中返回 503；恢复上传在解析 body 之前就被拒绝；批量删除、删除空会话、prune 交给拥有该 home 的网关（ba07a99eda、cbc53c44f6、fbd1395173）。</li>
+<li>工具调用字符串信封丢了分隔符时会尝试修复而不是整体拒绝，修复开销按负载大小缩放（17bae24455、022d61bfb5）。</li>
+<li>更新流程修了 on-demand 网关被误判为 down 的几种情况，重启时带 --idle-exit 让它仍会自动退出（f42e5d9ab6、d9d86d5add、8948fd356a）。</li>
+</ul>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-05：桌面端设置页全面卡片化，项目对话跨设备同步</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-05</link>
