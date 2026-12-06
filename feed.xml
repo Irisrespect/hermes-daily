@@ -5,8 +5,61 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sun, 06 Dec 2026 06:53:57 +0800</lastBuildDate>
+    <lastBuildDate>Mon, 07 Dec 2026 06:50:26 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-07：桌面端 Portal 全面改版，PR 链接带实时状态</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-07</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-07</guid>
+      <pubDate>Mon, 07 Dec 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 6 日 ~ 12 月 7 日合入 main 的提交，共 559 个 commit（不含 merge），另有 25 个 merge。新增 31 个功能、378 个修复、6 个性能优化。口径是按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端 Portal 主界面做了一轮成体系的设计改造：Settings 整页化、Agent 页重排、Connections 两列卡片、侧边栏动效、聊天身份 chip。</p>
+<p>聊天里的 GitHub PR 链接现在带实时状态和悬停信息卡，私有仓库也能查。</p>
+<p>浏览器端补齐了 SSH 机器、扫描出来的 Git 仓库、文件重命名和预览自动刷新。</p>
+<p>后端更新遇到 agent 在干活时会等待，可取消可强制；Stop 统一成只结束当前这一轮。</p>
+<p>多个浏览器标签打开同一会话时，提示音和语音播报不再重复播放。</p>
+<p>重点条目：</p>
+<p>desktop / Portal 设计改造（7 个功能 + 1 个修复）</p>
+<p>Settings 从弹层改成整页 /settings 下钻首页和面包屑。原先是浮层，层级一深就容易被遮、返回路径也不清楚；现在设置有自己的页面和面包屑，子页面可以下钻，旧深链接也能继续用（diff 里新增了 System hash 深链接和 Advanced 子页深链接的回归测试）。3a205f481e</p>
+<p>Agent 页面重做：Overview 收成单屏，具体项用卡片/抽屉承接，集合改完即存，Chats 支持多选模式。改动来自 HADESK-380 多轮评审，被移除的入口（完整编辑器、头像选择、工具密钥、附加设置、真实浏览器配置、Bot Mode Screen、历史清理等）都保持一键可达。e4c719b5f7</p>
+<p>Connections 的消息页改成两列卡片列表，点开是 640px 的平台抽屉；重启提示被放进抽屉内部，平台状态（已停止、断开、启动中、已禁用）都用 chip 标出来，Team Gateway 类型不再误标成「需要设置」。5db7785867</p>
+<p>Portal 侧边栏的设备与 agent 展开有 400ms 展开、190ms 停顿回收的高度动画和行错峰；聊天悬停和选中改为分层交叉淡入，展开箭头不旋转而是翻转；agent 轮廓用 360ms 描边，快速反转会采样当前几何状态，减少动画偏好下直接秒切。664fe428eb</p>
+<p>聊天左上角新增浮动的 agent 身份 chip：标准 bot 聊天和多 agent 聊天不再占一整条身份栏，消息可以滚到下面；只留头像的状态会被记住，右键或 Shift+F10 切换名字，左键打开所属 agent 的 Overview。8b79f850d2</p>
+<p>Bot Overview 右侧保留最后一次屏幕截图预览（点开跳到 Screen 标签），Routines 标题和空状态里加了 New routine 按钮；远程 bot 的 Overview 会隐藏 New routine，避免写入本机。307388d214</p>
+<p>模型选择器（Portal）加了搜索、筛选行、provider 选择器和 7 档筛选状态，以及任务排名的说明浮层和 Hermes Bench 链接，选择器的 web 遥测是可选开启的。7fdbad6db5</p>
+<p>Portal 各处卡片和输入框统一到同一套基元，修掉 Providers &amp; Keys 里「圆角卡片里套一个直角带边框行」「一行两个删除图标」等问题，并在 CI 里加了设计系统守卫。e51faea59c</p>
+<p>desktop / GitHub PR 链接（1 个功能 + 5 个修复）</p>
+<p>聊天里的 PR 链接显示成 PR #N，前面带状态色图标（merged、open、draft、closed），正文里不加边框和状态词；悬停或键盘聚焦弹出信息卡：状态、编号、仓库（私有带锁）、标题、描述节选，以及分支流向、作者、时间、增删行数的底部信息。e3ea181d49</p>
+<p>后端 GET /api/git/github-pr 会校验输入，凭证依次从 GH_TOKEN/GITHUB_TOKEN、短暂缓存的 gh auth token、匿名 REST API、gh api 取，所以用户能看到的私有仓库也能查；token 只走 Authorization 头。结果按状态缓存（活跃 5 分钟、已完结 30 分钟、失败 60 秒）并做有界缓存，并发查询共用一个请求。</p>
+<p>配套修复：取消或切换网关时丢弃排队中的查询（99f50d9287）；限制预览并发、瓦片按自己的网关查（49ea5793b4）；把预览压进 GitHub 配额的一小部分（566498b46d）；预览只用所属者的凭证和网关（ac0c70e01a）；正文节选解析加上边界，避免正则平方级开销（4279864bef）。</p>
+<p>webapp / 浏览器端能力补齐（4 个功能）</p>
+<p>已保存的 SSH 连接现在能出现在浏览器端的机器列表里：把 SSH 加进可达类型，冷启动隧道给 30 秒名册预算（远程/云行还是 8 秒上限），中继拒绝详情（包括 Windows OpenSSH 不支持 ControlMaster 的拒绝）转成纯文本显示。17f1b6f002</p>
+<p>服务器扫描到的 Git 仓库接进浏览器端 Projects：desktop-git.ts 走 GET /api/chat/workspaces?scan=1，按 profile 和中继 connectionId 路由，做规范化、去重、排除过滤，禁用或不支持时返回空数组；Portal 侧边栏连接与切换 profile 时触发一次发现，命令面板、Classic 侧边栏预热和项目胶囊也会触发；扫描配置根目录发现零仓库时会清掉过期缓存行。4cd66ed6f7</p>
+<p>浏览器 File Browser 支持服务端重命名：右键菜单和 F2/Enter 走 POST /api/fs/rename，底层用 renameat2/renamex_np 做原子不覆盖重命名，拒绝父目录符号链接逃逸和受保护根目录，SSH profile 走 SshWorkspaceFs.rename，不支持的旧网关返回 501 并隐藏入口。a00f7ab836</p>
+<p>浏览器里打开的文件预览会跟随磁盘变化自动刷新：新增 /api/fs/stat 轮询，标签隐藏时暂停、可见时补一次；同一文件的并发监视去重、突发编辑防抖、删除重建不误报，旧网关缺端点时静默降级。b1ac0f1455</p>
+<p>webapp / 打包与诊断（3 项，下载拆成后端+前端两个 commit）</p>
+<p>后端新增流式 HTTP 归档下载端点 POST /api/profiles/{name}/export/download（38a8679a7b），浏览器里因此可以直接下载导出的 profile 归档，走 Blob 加 a download（882d559c85）；中继网关的会话可以在浏览器里弹出独立窗口（416fe74b83）；Send Diagnostics 可以带上脱敏后的浏览器客户端日志（9d71fb5035）。这三条在页面上属于「网页端也能做桌面端的事」这条线。</p>
+<p>update / 后端更新与 Stop（2 个功能 + 4 个修复）</p>
+<p>后端更新（Update Everything）遇到 agent 还有任务在跑时，桌面端会显示等待进行中的工作状态、预检查警告，并给出取消和强制更新按钮；网关与 web 侧暴露了结构化的等待、取消、强制端点（3d827c3736、d3d6e6045c）。预检查失败会带重试提示（53220f9abe），切换焦点会接上同一个进行中的后端更新而不是另起一次（559c1559b7）。</p>
+<p>Stop 统一成只结束当前这一轮：分屏瓦片的 Stop 不再顺带杀掉会话后台进程、清掉子代理，主聊天和瓦片共用一套 Stop；网关拒绝 Stop 时会回滚「已停止」的乐观状态并给重试，重试只针对当时那一轮，避免误停下一轮（26f5606838、0d9b67236a）。</p>
+<p>desktop / 多标签页提示音去重（1 个功能 + 一串修复）</p>
+<p>Electron 主进程本来就去重轮次结束提示音（1 秒）和自动语音播报（10 分钟），但浏览器端 claimAmbientCue 是个永远返回 true 的桩，多个标签看着同一会话时会重复播声音和 TTS。现在换成按 basePath 划分的跨标签仲裁：主仲裁用 IndexedDB 读写事务（安全上下文里再套 navigator.locks），因为 Chromium 的 localStorage 缓存区会与锁释放抢跑——两标签 200 次探测重复 48 次，IndexedDB 是 0 次；TTL 与桌面端一致，每次领取清理过期键，活跃条目上限 256。5823d2d85f</p>
+<p>周边 fix 覆盖各种边界：IndexedDB 不可用时同步返回 null（078da7614f）、提交前把领取镜像到 localStorage 并支持中止回滚（8230ac434a）、提交前先仲裁未提交的领取（0ceace9a39）、等待中的对等方延后到提交（9aa2ecb39f）、按 cue TTL 而不是 21 轮上限收敛重试（2a1e4b3289）、自动播放被暂停的标签跳过领取（d1780e7a9d）、按 TTL 清理账本但不驱逐有效领取（2ced08c70a），以及跨 IndexedDB/localStorage 两种后端迁移时桥接领取（32ff2d34c3）。</p>
+<p>webapp / 浏览器通知可靠性（一串修复）</p>
+<p>通知改由 service worker 显示（1f016d1856），显示前先等正在激活的 worker（5ce7c278a7）；通知 id 跨刷新保持、clientId 捕获会重试并要求精确标签匹配（f3cc0c2533）；worker 点击经 WindowClient.id 路由，关掉的标签直接打开其所属聊天 URL（e6fd6ebfb9）；点击落到 Webapp 标签而不是登录页（770ba939cd），找不到标签时打开被通知的聊天（badef6bab0），没有 worker 的环境立刻显示通知（9d50c2c2ed）；并发写入时保留各标签的公告（089e4300eb），关掉的标签记录先清理再驱逐活标签（5a22ed7023）。</p>
+<p>desktop / 会话分支列表（1 个功能 + 1 个修复）</p>
+<p>一个会话分派到多个子代理、各自在不同 worktree 干活时，输入框上方只显示文件夹那一个分支。现在终端、写文件、打补丁之后会记录调用目录的 git toplevel 到委派树根会话（_worktrees），新 RPC session.worktrees 返回这些行并读每个 checkout 的 HEAD；桌面上多出「N branches」chip，点开列出文件夹、PR、分支、未提交增删和负责的 lane，PR 合并或关闭的 checkout 自动消失。a4c5f7b5d4</p>
+<p>修复：会话分支列表保持完整和最新（ea71a68abb）。</p>
+<p>perf / 性能（6 条）</p>
+<p>Portal 侧边栏展开项目时，原来会拉取并渲染该项目全部聊天（上限 5000），3000 条项目挂 3000 行、约 5.1 万 DOM 节点，渲染进程卡 4.9 秒、10 秒才稳定；现在超过 60 行交给窗口化列表，只挂视口附近的行，用上下 padding 占位，行样式、悬停、菜单、拖拽保持不变。7db187d634</p>
+<p>projects.tree 原来每个 profile 在启动和每次变更通知时各自构建，而构建主要是 Python 工作，并行比串行慢；改成按 profile home/name 和参数合并构建、限制并行，10 个 profile 的启动爆发从 1.9 秒降到 1.1 秒。bd9fac309d</p>
+<p>另外四条：压缩会话的血缘行按 dict 读、只转换当前页（5040bbf7e2）；会话行 dict 一次构建（7e39facb66）；composer 状态栈与点击时预取（f103bc3a9a）；sessions/projects 变更通知按 profile 和 chat 收窄（bed6fcbcee）。</p>
+<p>其他</p>
+<p>本地模型目录新增 Qwen4 35B-A3B（unsloth GGUF，UD-IQ4_XS），比 UD-Q4_K_M 小 2.9 GiB，短轮次速度相当，32GB 卡能把 96K~144K 上下文和桌面临时放一起；planner、推理档位 clamp 和 RTX Spark 默认值都做了适配。65508d94af</p>
+<p>插件目录新增 HWPX 插件：读写韩文 Hangul 文档（.hwpx 读写，.hwp 只读另存为 .hwpx），替换文字、填表单和 click-here 字段、编辑表格、设置页面、比较文档、邮件合并、导出 Markdown/HTML，128 个 MCP 工具，首次启动从 PyPI 装锁定版本地 MCP 服务。5b95629a26</p>
+<p>Bot Mode 可以编辑托管群聊里的本地成员（d3be551bb8）；插件宿主侧可调用函数能以 callable ref 跨到托管 provider（699a662228）；SSH 连接默认挂到宿主网关，--no-ssh-gateway-attach 可退回隔离路径（0df42bda6c）。</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-06：桌面端分页重做、群聊工具调用可见，插件目录新增 64 个条目</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-06</link>
