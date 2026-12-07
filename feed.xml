@@ -5,8 +5,81 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Mon, 07 Dec 2026 06:50:26 +0800</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 06:53:30 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-08：Hermes Cloud 云机进驻桌面端，后台服务默认开启</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-08</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-08</guid>
+      <pubDate>Tue, 08 Dec 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 7 日 ~ 12 月 8 日合入 main 的提交，共 782 个 commit（不含 merge），另有 20 个 merge。新增 51 个功能、531 个修复、3 个性能优化。口径是按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
+<p>📌 今日要点：</p>
+<p>Hermes Cloud 的云主机整块接进桌面端 Machines 页面：多账号、系统浏览器登录、创建云机、单独断开一台。</p>
+<p>登录后常驻后台变成默认开启，安装和 onboarding 环节就会问。</p>
+<p>Vault 里已保存的凭据可以原地编辑，不再删了重录。</p>
+<p>config.yaml 的问题会在桌面端启动时弹提示，不再只埋在网关日志。</p>
+<p>cron 不带偏移量的一次性时间戳按 job 自己的时区解析，之前会差 15 小时。</p>
+<p>重点条目：</p>
+<p>Hermes Cloud 云机（约 13 个功能 + 5 条修复）</p>
+<p>Machines 页面新增 Hermes Cloud 版块。已保存的连接下面单独一区：没有登录时是一次登录，登录之后按账号（团队 + 个人）列出各自的机器，每台带状态、健康、是否已保存、是否已不在这个团队、Start、Connect。同一处有创建机器对话框，列出资格、规格和价格、默认预选一档、每 5 秒轮询最多 120 次、超时进入 taking-longer 状态、错误按门户错误码显示；还有「添加另一个账号」。添加编辑器里的 Cloud 页签从「URL + 请求头」表单换成一次登录，自动保存的云机行显示所属团队和机器状态、只能改名字，删除时说明它会在下次列表时回来。b1850512bd</p>
+<p>桌面端和 Webapp 在 Connection mode &gt; Hermes Cloud 下渲染同一个视图：已保存的云机、gateway 持有的每个 Nous 账号及其机器（状态、sleeping、No longer in this team、Use machine、Start、This device）、创建机器、通过 device-code 登录对话框添加另一个账号。Webapp 补上了模式卡片、去掉了 Cloud URL 表单；桌面端这一页原来的 Cloud 登录和 agent 选择器去掉。dd2caa0673</p>
+<p>登录改走系统浏览器。桌面端按 Nous Portal 原生客户端 hermes-desktop 的身份登录（RFC 8252 环回 + PKCE），不再用内嵌窗口借门户的会话 cookie；每台机器的 dashboard bearer 通过 RFC 8693 token exchange 铸造，audience 只取自门户确认过的 discovery 绑定。8daa9e4dd0</p>
+<p>多账号会话。每次桌面端登录（scope agents:read agents:connect agents:write）都会变成独立的门户会话，键是 ${sub}:${org_id}，存在原生 token store 的 &lt;portal&gt;/hermes-desktop-accounts/&lt;id&gt; 下，各自刷新、各自绑定文件与 exchange；同一键重新登录替换 token，移除时只吊销该账号的 refresh token 并清掉它自己的 bearer。fa7fc3462f</p>
+<p>单独断开一台云机而不退出账号。每个 (账号, 机器) 的断开记录持久化在共享的 gateway-connections.json 里，Python 和 Electron 两侧都做归一化、并发写做合并；sync.reconcile 跳过被抑制的机器，/api/cloud/machines 暴露 disconnected，登出时清掉该账号的抑制记录，删除时清掉缓存的机器 pass，另加 POST /api/cloud/agents/{id}/connect 在不唤醒 sleeping 机器的前提下重新连上。175feccda1</p>
+<p>中间层：gateway 持有 Nous 账号、列出并自动保存云机、铸造中继 machine pass（ff505dd8a3）；Electron 与渲染进程之间的云机契约（caf2631b24）；接进 main、IPC 和 preload 桥，ready 与 focus 时同步（5 分钟节流）（49dd6a7d00）；桌面端与 Webapp 共用的一条 /api/cloud 桥（6dfbfb777c）；仪表盘的云机路由挂在这台安装的 Nous 登录上（443e25ed03）；登录时申请 cloud_agents:manage，只有 Cloud 机器上除外，缺 scope 的登录显示 cloud_scope_required（9653a003b8）；缺 cloud scope 时给「重新登录」（6dbd726436）；欢迎页提供云机 Webapp 的入口（fb4133ea48）。</p>
+<p>收尾修复：后台探测不再向门户重复确认已标为停止的机器，只有用户自己的探测会 POST /api/cloud/machines/refresh（e2cb425c7a）；一次探测的结果只记在发起它的那条路由上，晚到的答案不会落到用户已经切走的机器（d773f845a4、4aa63a7e82）；窗口 socket 连的次级云机也记录真实失败，侧边栏不再把已停止的次级机器显示成 Connected（9f2815e94a）；agent 打开时撞上被拒的 Nous 登录只显示一个「重新登录」提示，不再同时弹 gateway is not connected（61ec221cc4）。</p>
+<p>登录后常驻后台</p>
+<p>桌面端新增一个只在本机的 gateway 登录服务桥，读 hermes --profile default gateway service-status --json，走 install --start-on-login --no-start-now / install --decline / uninstall --decline，用有界的 gateway ensure 子进程（关 stdin、带超时、不走 shell）；状态读失败统一落到 unsupported，改动串行化并广播到每个窗口。两条 onboarding 流程在本地网关、服务可用但未安装且没有记录过选择时，显示默认勾选的 Keep Hermes running in the background；结束时尽力应用，失败只弹警告、不挡进入聊天。设置里有对应开关，带 managed / alias / container / unsupported 的解释。a18a520dad</p>
+<p>网关侧：Setup 的服务问题默认变成 Yes，会说明手机、消息平台和 routine，并且在还没连接消息平台时也会问；之前记录过拒绝或已装服务则尊重原选择。hermes gateway service-status --json 输出一行只读 JSON（available、backend、installed、choice、managed、reason）；install --decline 记录拒绝，uninstall --decline 卸载后记录；install --if-missing 在容器、托管安装、Termux 或没有服务管理器的宿主机上退化为 exit 0。Windows 上默认开启不会弹 UAC，非管理员账号用用户级启动目录。安装脚本加 --install-gateway-service / -InstallGatewayService（best effort，--non-interactive 下也生效）和 --no-gateway-service / -NoGatewayService，纯 --non-interactive 仍然不装任何服务。34141e9f1e</p>
+<p>文案统一：「Run Hermes in the background at login」在 Hermes-Setup、桌面端 onboarding、设置、CLI 里都是同一句，为什么建议开写进 info tooltip（不开 App 也能跑 routine 和手机连接），设置外会说明去哪里改。设计上取消了 on/off 说明文字、带边框的卡片、分隔线和 SetupGuide 标题。90da26eeb8</p>
+<p>凭据（vault）可原地编辑</p>
+<p>问题：已保存的凭据只能新增或删除，改一个标签里的错字或者轮换密码，必须删掉条目、重录所有密钥。修复：VaultStore.update_item 在存储锁下把部分字段合并进原记录，再走 add 用的同一条校验路径（抽成 VaultStore._validated），所以必填字段不可能变空；没提交的密钥字段保留原值，留空的可选字段（otp_secret、address_line2 等）被移除；id、kind、created_at 永不改变。vault.update RPC 接收 id、label?、origin? 和部分 secret，只返回 {id}，错误文本里的密钥值和 vault.add 一样脱敏。效果：改一个标签或换一个密码只提交要改的字段。3e1de24372</p>
+<p>桌面端配套：Settings &gt; Passwords and Logins &gt; Saved credentials 里，「Added 日期」原先接在标识和来源后面，跟着它们的长度漂、行行对不齐，现在放进右对齐的独立轨道（等宽数字、不换行），旁边是截断的标识/来源列。本地条目在 Delete 旁边多了 Edit，复用新增对话框预填标签、来源、标识；密钥永不回读，所以密钥字段一开始是空的，留空就保留已保存的值，只有真的输入了才发给 vault.update；类型固定，密码管理器条目仍然只读。后端没有 vault.update 时返回 -32601，对话框说明这个 Hermes 版本还不能编辑已保存条目并保留草稿，不会在背后删了重加。d87d13b87a</p>
+<p>config.yaml 问题在启动时提示</p>
+<p>问题：网关和经典 CLI 启动时会跑 validate_config_structure 并把问题打到 stderr，桌面端根本看不到这条流，自定义 provider 缺 base_url、时区写错、某一段缩进不对都被静默忽略，唯一的办法是自己从维护面板手动跑 doctor。修复：新增 GET /api/config/issues 返回同一份列表（severity、message、hint），按 profile 作用域计算、不在事件循环上跑。桌面端在冷启动、切网关、切 profile 时弹一个 toast 列出全部问题和 hint，并给「打开维护面板」入口；配置健康或后端没有这个路由时完全静默。58b02d645a</p>
+<p>桌面端界面与交互</p>
+<p>Compact 间距铺满所有列表：以前只收紧聊天侧边栏、页签和页面导航。新增 --portal-row-trim（默认 0，Compact 下 0.25rem）和 --portal-settings-row-pad（12px 收紧到 8px），设置、Routines、库、能力、连接、Agents 的行都读它，菜单行、页面面板行、Overview 与 Items 侧栏、设置首页行、Agents 概览/集合行都从舒服档里减掉这个 trim——默认尺寸不变，Compact 下统一减 8px。ffb0247343</p>
+<p>设计 token 统一：Badge、Alert、Kbd 输出 data-variant，Input、Input group、Textarea、SelectTrigger 输出 data-field-size，对应 DESIGN.md 的 U9/U21/U22/U23；经典 shell 保留自己的类名。7e93ca96e0</p>
+<p>群聊头部换成 41px 单行条：叠置的 18x18 成员头像（最多 4 个）、Semibold 标题加 chevron 打开 Group Overview 侧栏、非 idle 时的状态 pill、条件显示的 Stop、打开成员管理的人数按钮、More 菜单（管理成员 / 重命名 / 删除群聊）。群聊作为可关闭主标签挂载时去掉多余的后退按钮，面板内回退仍保留，经典 !portal 不变。Group Overview 用共享的 OverviewPane 渲染：居中 88x88 叠置头像（5 个以上显示 +N）、40px 名称、实时状态、Needs you、成员、目的、Items。f61614a41f</p>
+<p>分支聊天嵌在父会话下面，不带连接肘线，带 fork 标记；持久化 fork_after_row_id、first_branch_message，窗口化的 fork 标记和多 profile 父路由。3c86bd8ff5</p>
+<p>关掉刚打开的标签会回到打开它的那个标签（Chromium 式 opener 顺序）。以前关活跃标签总是切到滑进它位置的邻居，对一个刚在末尾打开、又被前置的标签来说就是新的最后一个标签，不是你在用的那个。59d844f9f9</p>
+<p>状态栏 chip 可以拖拽或用键盘重排：可移动的 chip 放在 dnd-kit 的 sortable 盒子里，按压移动 4px 抬起（普通点击仍然打开 popover 或执行），盒子是键盘停靠点，Space/Enter 抬起、方向键搬运、Space/Enter 放下、Escape 取消，落在 chip 自身按钮上的按键仍然归按钮；顺序存在 store/statusbar-prefs.ts 的 statusbarOrder v1 排名列表里，空表示出厂顺序。12e6158d8f</p>
+<p>agent 概览的边缘状态：机器不可达时头部下面一条醒目的提示带 Retry（刷新名册、重拨这个机器的网关、重读每一行），行只显示标签且不打开任何东西，New chat、Needs your attention 和 Screen 行隐藏；单行读取失败显示 Couldn&#x27;t load；需要设置的条目给出原因行。0c0abbf0d5</p>
+<p>自改进评审到达时播一次像素流光：大脑图标 0-200ms 淡入，渐变标题从 35ms 起被一条细抖动带从左到右揭开，1-2px 的金/桃/玫瑰/薰衣草闪粉落在最后的字母上，细节在 550-950ms 作为一个整体淡入；只有透明度、遮罩和一个 aria-hidden canvas 在动，行的最终占位、文案、换行和颜色都不变。只有实时的 review.summary 处理器会把一行标成刚到，历史、切聊天、虚拟列表重挂和文本更新都按已落定渲染；减少动效和 data-renderer-animations-paused 直接显示成品行。9e9bb43b12</p>
+<p>新聊天从 Home 开始：resolveNewSessionCwd 以前会把新会话落在你当时所在的项目里，项目作用域又是持久化的，重启之后每新建一个聊天都掉进上次进过的项目，会话越堆越乱。现在新建聊天一律从 Home 开始（Cmd/Ctrl+N 和主干的「+」），只有显式设了默认项目目录才会预挂；项目自己的「+」和输入框的文件夹胶囊仍然传明确目录，不受影响。2680cbbb50</p>
+<p>输入框的文件夹胶囊增加 Home（不指定文件夹）这一项。2885d618bc</p>
+<p>agent 页的「全部聊天」页删除：Overview 不再列聊天之后，这个页面已经没有入口，侧边栏本来就列出每个 agent 的聊天；旧的 panel=history 链接会打开 Overview。12ec888fd9</p>
+<p>agent 页的 Add-ons 改名回 Plugins，每个用户安装的插件行带 Update（有新版本时）和 Uninstall，还有更新检查与「全部更新」，和 Capabilities 的 Plugins 页签共用一条卸载路径；Connected apps 打开侧边栏的 Connections 页、Routines 打开 Routines 页、Voice 打开完整的语音设置页，重复的 per-agent apps 页、routines 抽屉和 voice 抽屉删掉。d820eed89c</p>
+<p>服务器侧、命令与上报</p>
+<p>新增 hermes webapp register 和 hermes webapp password 两个子命令：Webapp 的用户名密码可以在命令行注册与修改，写进 config.yaml 的 dashboard.basic_auth 哈希，网关下一次启动时生效；只有在非环回地址（例如 hermes webapp --host 0.0.0.0）或设了 webapp.public_url 时才要求登录，仅环回地址打开的 Webapp 不需要。同一套登录在 hermes dashboard / hermes serve 和网关的 Webapp 上都生效。a15c896ac8</p>
+<p>网关状态上报多带三样：向部署地址上报状态的网关，现在同时带发行版本、内存读数（压力、system_total_mb、system_available_mb、是否疑似 OOM 重启、boot_id）和磁盘压力等级，接收方不用再为每个网关多打一次 API。没有新增环境变量或开关，上报仍然只发给部署在启动时打戳的那个 URL；每个值发出去之前都按有界形状检查，不合形状的丢掉或置空，读不到的字段单独省略。契约版本仍是 1，字段可选。dfd4cd3c7c</p>
+<p>插件目录新增 clockcross 0.1.0。a84a3e00f8</p>
+<p>Webapp 第一次打开就成功（84014488fc）；doctor 和 status 里加了只读的 web surface 与会话 owner 行（1560071f5e）；仪表盘中继按需起的网关有 sessions-only 模式（6a35bba278）。</p>
+<p>cron：不带偏移量的一次性时间戳按 job 绑定的时候读</p>
+<p>问题：文档承诺无偏移量的一次性时间戳（如 2026-06-01T09:00:00）按 job 绑定的时区读，jobs_time.oneshot_instant 也确实这么实现，但 parse_schedule 在记录写下来之前就把 profile 时区挂到了每个 naive 时间戳上，存下来的 run_at 永远带偏移，job 自己的时区就再也不生效。实测：profile 在 America/Los_Angeles、任务绑 Asia/Hong_Kong 时，create_job(schedule=&quot;2026-10-24T09:00:00&quot;, timezone=&quot;Asia/Hong_Kong&quot;) 把 09:00 存成 09:00-07:00，晚了 15 小时才触发。修复：parse_schedule 接收 job 的 timezone（记录或时区名，和 compute_next_run 同一种形状），所有解析入口统一走它。480722fe98</p>
+<p>同上，线程时间线（thread horizon）那一侧也照样读 job 绑定的时区。65503b232f</p>
+<p>插件并发加载的崩溃</p>
+<p>问题：register() 的代码跑在加载 worker 线程上（加载超时被放弃之后还在跑），插件发现本身也可能在后台线程，于是 manager 的注册表（_plugins、_plugin_tool_names、_plugin_skills、_portable_mcp_servers、_portable_mcp_server_plugins、_platform_handler_factories、_aux_tasks、_cli_commands）在读者遍历时增长，直接抛 dictionary changed size during iteration。修复：没有持 _discovery_lock 的读者一律改成遍历 list() 快照（sorted() 会先复制，不用动）；插件宿主子进程在卸载插件、清 sys.modules 之前也先拍快照。这一组六条（e8faec1617、79b2e14804、0f87c78380、283116f8d1、dcdce1c93e、78a0cd4131），来自 4 位外部贡献者（其中 liuhao1024 两条）与维护者的一条收尾，同一个问题被多人分别提交。</p>
+<p>Bot Desktop 托管镜像里的浏览器打不开</p>
+<p>问题：托管桌面镜像跑在没有 /.dockerenv、/proc/1/cgroup 里也没有 docker 字样的运行时里，但它的 seccomp 配置照样拒绝 unshare(CLONE_NEWUSER)。needs_chromium_sandbox_bypass() 只认 root、Docker 标记和 AppArmor sysctl，于是保留了 sandbox，每次 Chromium 启动都死在 No usable sandbox——dock 上的浏览器图标点了没反应，agent 自己的浏览器也一样失败。修复：不再靠标记猜，直接问内核——便宜的 root/Docker/AppArmor 判断都说不之后，子进程每个进程试一次 Chromium 命名空间 sandbox 需要的 unshare(USER|PID|NET)，探不了就保持原样。顺带把 dock 图标从镜像图标主题里缺的 internet-web-browser 换成二进制旁边的 product_logo_48.png，新 profile 和已经播种过的 profile 都改。74a19c5eac</p>
+<p>配套：只探测 Chromium 自己检查的 user 命名空间（678ac6ee32）、只缓存稳定的命名空间拒绝、探针有真实测试（9b4a914d5b）、缓存了 no-sandbox 判定会写日志、一次性拒绝不写缓存（e2354ce6f4）。</p>
+<p>telemetry：上报每个 profile 改了哪些默认设置</p>
+<p>每日的 opt-in 安装快照新增一类 hermes.config.off_default 行：profile 自己的 config.yaml 里，凡是 shipped DEFAULT_CONFIG 的键被改成非默认值，就上报该键路径。只有键路径出去，值永远不出去。动机：现在唯一的信号是桌面设置页的变更事件，CLI、hermes config set、手改和 setup 全都漏，也看不出各安装当前在用什么；有了占比才能决定约 1100 个配置键里哪些该留、该藏、该删。规则：路径只来自 DEFAULT_CONFIG，用户自建的条目（自定义 provider、MCP server）报成所在空段的路径，Hermes 不发布的键跳过，telemetry 段本身永远算开。30490e578e</p>
+<p>配套 6 条 fix 处理边界：跨版本升级时旧的单行日闩锁要先搬进按日行再删，否则同一天会重复计数，origin=former_default 用来标记老版本发布过或播种过的值（0bb31365fa）；按日闩锁改成一行的粒度是一天，任何时钟顺序都不会把一天算两次（031f652f1d）；同意文案说明「开关的名字显示它的值」，晚到的写入不会重开一天（2df5c3180e）；时钟被校正后立刻恢复计数（c52ec91129）；默认关闭的普查保留排队的行、空列表选择和模板里的 model 块（7db186293e）；Hermes 自己写的值和记账键不进普查（061c589a01）。</p>
+<p>重建握手：一次 client.hello 讲完</p>
+<p>升级重启后客户端和网关要重新握手，原先拆成多次往返。现在 hello-first：一条 client.hello 把版本、能力、会话一次说完，同一 socket 上不支持时回落到 -32601（b2afc199f0）；重连风暴需要的 socket ticket 一次 POST 全部铸出来（e28da391bb）；升级后的握手折进一次 client.hello 往返（96a495f838）。</p>
+<p>Linear issue 链接带实时状态</p>
+<p>聊天里裸的 https://linear.app/&lt;workspace&gt;/issue/&lt;KEY-N&gt; 链接会缩成它的标识符，前面按工作流状态着色（triage、backlog、todo、in progress、done、canceled）；悬停或键盘聚焦弹出卡片：状态、标识符、项目或团队、标题、描述节选，再往下是优先级、最多两个标签、负责人和最后更新时间。作者写的标签保持原样。后端 GET /api/linear/issue 在请求 profile 的作用域内解析。af3c227d77</p>
+<p>Market 插件页加排序、排序更稳</p>
+<p>Plugins 页在 Filters 旁边加了独立的 Sort 菜单（以前只有技能页有），Name A-Z 两个目录都提供；搜索进行中默认按相关度排序（保留 #164907 的分层），显式选过顺序则在清空查询前一直生效；插件的 ··· 溢出菜单挪到工具栏最后一位，排在 agent 作用域选择器后面。3fa6f08519</p>
+<p>配套：任何排序下名字命中都排在最前，排名不再每次按键都重新归一化（9702f44278）；排序在货架、下钻和稀疏 feed 下都保持一致（64f55bb85e）。</p>
+<p>性能</p>
+<p>聊天滚回去之后回到底部就释放：用 Show earlier 或顶边翻页拉出来的页会抬高 transcript 的渲染预算，而只要这个面板还可见，就再也没降下来——回到最新位置后这些行仍然为每次流式刷新付费。生产渲染器实测，一个 250 轮、tool 密集的聊天读回开头再回到末尾：挂着 190 轮、12.7 万 DOM 节点、330MB 堆，流式只有 23fps，8 秒里 18 个长任务；同一个聊天新打开只挂 16 轮。现在回到 live bottom 就把预算降回去。fe90ef872f</p>
+<p>清理预览只走同家族的行：delete_footprint 要在 store 里找 delegate 子节点，对每个候选行都做精确遍历，让 exclude_pinned 读变成二次复杂度——8000 个空聊天要 11.8 秒。改成每个 profile 读一次父链和 _delegate_from 标记，找出含 pinned 记录的家族，只对它们的行做精确遍历：8000 个聊天降到 1.2 秒。删除自己的 keep_pinned 检查仍然是权威。37034c9e22</p>
+<p>网页端会话列表走 ETag 和 304：一次重连会刷新会话列表，即使什么都没变也把整包重传、重新解析。GET /api/sessions 现在按响应字节算强内容 ETag（Cache-Control: no-cache），命中 If-None-Match 直接回 304 空体；/api/profiles/sessions 同理。1f7727164b</p>
+<p>其他小改</p>
+<p>state 层按数据库统计读池使用（b71192f62c）；/goal 质量门检查的文件会被冻结，防止检查期间被改动（3b9c55b6f9）；安装模板不再覆盖两个 shipped 默认值（0b9492cfda）；桌面端补了隐藏 .env 里自定义键的 Custom 分区和加键表单（d8d45c1b1c）；外观模式、背景图和界面模式的每日去重与开关 telemetry（1884dee866）。</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-07：桌面端 Portal 全面改版，PR 链接带实时状态</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-07</link>
