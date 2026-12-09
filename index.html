@@ -22,9 +22,57 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 133 期 · 62701 个提交 · 每日自动更新 ·
+<p class="meta">共 134 期 · 63765 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-09" class="day">
+      <h2>Hermes 日报 2026-12-09：桌面端可以让远端 agent 在你电脑上干活了</h2>
+      <p><strong>本期覆盖 12 月 8 日 06:30 ~ 12 月 9 日 10:55 合入 main 的提交，共 1064 个 commit（不含 merge），另有 13 个 merge。新增 70 个功能、507 个修复、8 个性能优化。口径是按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端新增「在这台电脑上执行」：从另一台机器连进来的 agent 可以在你同意之后直接操作你的电脑，默认关闭。</p>
+<p>Settings &gt; Models 合并成一页，主模型、备用模型、辅助模型、子 agent 都在同一处管。</p>
+<p>agent 干活的过程改成一行一条，结束后整段折成一行 Worked for，点开还能看到每条命令和输出。</p>
+<p>分屏每侧只放一页，分屏里的 /branch 只分叉自己那一格。</p>
+<p>一批凭据泄漏面被修掉：provider key 的编号分身、插件 token 跨 profile、dashboard 登录名被清洗。</p>
+<p>重点条目：</p>
+<p>桌面端：让远端 agent 在你自己的电脑上执行</p>
+<p>问题：Hermes 一直只能在网关所在的那台机器上干活。人在外面用手机或者另一台电脑连过来，最多只能让那台机器上的 agent 做事，没法让它操作你手边的这台电脑。反过来，如果直接放开，又有权限和凭据上的风险。</p>
+<p>修复：桌面端新增「Execution on this computer」，只提供给从另一台机器连进来的连接（远端 URL、SSH、Hermes Cloud），本机自己的网关和插件起的本地后端永远看不到这个入口。设置 &gt; Machines 里多了一个 Your computer 区，模式下拉默认是 Off，状态行会报检测到的系统和 shell、computer-use 是否可用，Windows 上没装 Git Bash 会直接给修复提示。通道在后台答完 device_bridge 之后发 client.capabilities，改设置时向所有窗口广播，关掉时用 device: null 撤回。</p>
+<p>授权方面：四个 device 请求都中继给 Electron 主进程判定，请求别的设备 id 会被 4404 拒掉。Ask every time 模式下聊天里弹一张「Run on your computer?」卡片，列出摘要和完整细节，按钮是 Allow once / Allow for this chat / Deny，Allow once 的授权两分钟后失效。被撤回或者被停止的卡片不会再弹回来。工具调用参数里带 device 为 user 的那一行会显示「Your computer」徽标。c374cf5afa 7887037d80 72e16ec21f 8c0abe4478 8809f29772 c76de1819c 180912af6e 8494ab7036</p>
+<p>computer_use 这边新增 DeviceCuaBackend：保留原来 CuaDriverBackend 的全部能力（截图、SOM、元素 token、动作结果），只换传输层——在你那台电脑上起一个私有的 cua-driver 服务进程，每次调用都走 device.exec，截图写到那边再取回来。默认的每次询问模式下每个调用都要过一次授权（也可以把模式设成 Always allow），这个 daemon 永远跑标准模式，agent 侧开 /yolo 也抬不高上限，bounded 模式直接拒绝。6495b585e3</p>
+<p>收尾修复：设备命令不继承 App 自己的 token 和密钥（2b9fdf8fea）；本机要 bash 而不是裸 sh（b2e65c1a3d）；后台跑起来的任务能正常返回、kill 停掉的是整个进程组（46e51b2eef、b6d94c843f）；固定用安装的那个 cua-driver 而不是 PATH 上的旧版（0ca79a321f）；sudo 密码不会跟着 device 调用走（4d8de9a8a5）；被拒或者没接下的 poll 不再当成后台进程的退出码（62bb9bc87a）；超时和被打断的命令在 ssh 主机和 docker 里也会被杀掉（d64bf48142）。</p>
+<p>桌面端：Settings &gt; Models 一页管完</p>
+<p>原来「AI 模型」和「Providers &amp; Keys」各管一半，备用模型藏在别的子页里，辅助模型和子 agent 又要去 agent 页里找。现在合并成统一的 Settings &gt; Models：Applies to、主模型卡片、备用模型卡片（右侧显示已配几个、可上下排序、边界处焦点不丢）、Defaults 卡片（推理档位 + 上下文窗口）、More model settings（辅助模型、子 agent、Mixture of Agents 带实时摘要）。上方的 agent 选择器改成三级：4 个以内平铺，5 到 12 个平铺加可搜索的溢出项，超过 12 个变成可键盘导航的搜索框，带 fallback 徽标和真实的 AgentOrb 头像。改完之后旧的 ?page=fallbacks 链接仍然有效，搜索里不会出现两条重复结果。86d67aef25</p>
+<p>桌面端：干活过程一行一条，结束后折成 Worked for</p>
+<p>问题：以前一轮工具调用会汇总成「Explored 2 files, ran 1 command」加一行滚动字幕，中间的思考和命令都被压缩掉了，想看具体跑了什么得点开整段。</p>
+<p>修复：agent 工作时每一次思考和工具调用都是聊天里独立的一行，思考显示最新一行，工具调用显示成「Read config.yaml」「Ran du -sh ~/.hermes」，中间夹着 agent 的叙述。这一轮结束时，最后一步之前的行整段折成一行「Worked for 33s」放在回答上方，点开每条命令和输出都在；生成的图片和设置/同意卡片不进折叠，折叠里的调用带了「Your computer」标记的话会显示在那一行上。关掉 tool_progress 就没有工作日志，也就没有折叠。「默认折叠思考」跟着改成默认开启。532a8133ae</p>
+<p>Simple 布局原来把后台进程和子 agent 藏在状态栏后面，什么提示都没有；现在有隐藏任务在跑时，输入框上方显示一行「N tasks running」，点开就地展开这一轮的组，任务结束就折叠。离开聊天再回来是折叠状态，新聊天第一次发送不会把已经展开的行折掉。ceeb9a8915 02f275a604</p>
+<p>收尾修复：后台投递或者晚到的工作跟在回答后面时，回答仍然在 Worked for 下面可见（61d58e3a5b）；重新读一轮时用户自己展开的折叠不会被关掉（2e0157dd93）；只有生成图片的一轮不再留下空的 Worked for 行（3f521e4224）；答案写在关闭 todo 更新旁边时不被塞进折叠（266b3df824）。</p>
+<p>桌面端：分屏每侧只放一页</p>
+<p>分屏以前可以把两页塞到同一侧，或者把一页拖到另一边时把对面的页面挤碎。现在打开一页到已被占用的侧边会替换掉占用者，把页面移过去会关掉原来那页，会话 tile 不设上限。分屏里的 /branch 以前分叉的是另一格里的会话，现在只分叉自己那一格的聊天，远端格也在它自己那台机器上分叉。另外修了分屏布局在拖页签、恢复布局时的保持问题，以及页移到别的边之后 Open in split 还读旧边的 bug。805bc6a198 8ab2fb442e 5d291f7f84 76ab62ec2a 633b13333c 79f190bcc3 3dec9d8087</p>
+<p>桌面端：消息平台图标、PC 级在线状态、后台会话提醒、Windows 自绘窗口按钮</p>
+<p>侧边栏的消息会话现在带平台图标，可以按「只看消息」筛选，并有使用率统计；消息这一栏的行高、悬停圆角统一到 12px，目录栏间距随内容宽度缩放，跟旁边的列对齐。7535e378af 1c9071e862 5d4abbfdbc</p>
+<p>在线状态从「窗口在不在前台」升级成全机级别：在设置、新聊天草稿、收件箱这些非聊天界面里也算 active，次级 profile 共用主 socket 时同样上报，机器锁屏或者休眠时两条连接都发 away。非聚焦、在后台的桌面聊天结束时弹系统提示，标题里带会话名，消息平台、cron、看板这些网关自己发起的会话会被压掉。964099c3a1 fc86719022</p>
+<p>窗口按钮改成自己画：34×138 的关闭/最大化/最小化簇画在渲染层，透明底、悬停有一层 wash、关闭按钮悬停变红，Windows 保留 DWM 的阴影、圆角和 Aero Snap，只是不再画系统按钮；Linux 和 WSLg 用无边框避开各家窗口管理器的差异。打开的侧边面板和弹窗挡不住这组按钮，z-index 提到 1600。5e1cbec2d6 bdae0cdb80 5394e70637</p>
+<p>安全：子进程环境变量清洗</p>
+<p>问题：这批是审计出来的凭据泄漏面，用户看不见但影响面不小。provider key 的编号分身（NVIDIA_API_KEY_2、OPENAI_API_KEY_3 这类轮换池会读的名字）以前只按精确名字拉黑，带 _2 / _3 后缀的原样进了工具子进程。插件 secret source 注册在 A profile 的 scope 下时，B profile 起的子进程看不见这个 token 名字，于是照样继承了 A 的 token。终端如果在插件注册 strip key 之前就打开，这个 key 就留在 shell 快照里；同名的 key 换个大小写导出也能绕过去。dashboard 起自己命名 profile 的网关时走的是 Tier-1 清洗，登录名被剥掉，结果网关起来没有密码登录。</p>
+<p>修复：编号后缀循环剥掉再比对（VAR_2_3 也算 VAR，但 MY_TOOL_TOKEN_2 这种基名不是凭据的照样放行），并复用已有的 _NUMBERED_SIBLING_RE 常量；bootstrap token 名改成按 (scope, name) 从注册表取，每个 scope 下注册过的都算，插件 secret source 用普通 dataclass 写也不会再因为不可哈希而加载失败；终端和 execute_code、远端透传都按插件声明的 strip key 过滤，大小写不敏感；dashboard 只给自己的 launch profile 恢复登录名，别的 profile 的网关永远拿不到。对用户来说没有界面变化，但插件的密钥不会再被工具子进程继承。f4d1148d94 0d7193d24f 472149547b 4d5e13257d dbfa033b79 0702ed98a9 faf3ec37f8 f2556c68fb dd9980ae32 7354b9513b ea0a9e0b4e 97ae7cdc12 d4c5aa2395 64a14bf280 04523ebf2b df8b0c18ad 83b5d3ae22 7053473184</p>
+<p>性能：终端打开、切换标签、悬停重排、更新后预编译</p>
+<p>终端：workspace 的 chunk 改成窗口空闲后再取，不再进启动包；第一次打开时跟测量好的槽位在同一次提交里挂载，不再挂起等待，xterm 先用 DOM 渲染器打开，fit 跑在下一帧、WebGL 两帧后再挂；隐藏的窗格等它有尺寸了再继续。shell 要等到宿主有真实尺寸才启动，避免 Windows 上弹一个控制台窗口。6d66e11db2 5889b1d869</p>
+<p>聊天：切标签的时候停着的会话要重挂整套 transcript，以前这一帧就是切换卡顿的来源，现在先画 8 个单元、剩下的交给后面的帧；重读几何、读 scrollTop 的地方都改成只在偏了才写。悬停一条长回复不再重排整个回合，草稿换行只重排草稿。会话血缘读最新一页时只读最新分段，不再整条血缘扫一遍；tile 的 scope 已经指明是哪个 agent 时，跳过 chat owner 的查找。693f29963a 702e2e8c9c 3d30f47b0f 32ca0c4591 2699e87004</p>
+<p>更新：更新完会清掉过期的 __pycache__，而更新完成脚本跑在临时 pycache 前缀下、退出就删，导致之后每次 CLI 和网关启动都要从零冷编译整棵 checkout。现在在写完字节码指纹之后立刻用 compileall 预编译，尽力而为，失败不会回滚更新。只在 POSIX 上做，Windows 不受影响。b9bad7fda1</p>
+<p>其他值得知道的</p>
+<p>插件市场这一期有 102 条目录提交，都是社区插件的上下架、换版本、改信任标记，比如 gfm-tables、task-list、secondbrain-skills、plunko、Butter、Neighbor、quote-author、sitepeel。e824419824 e5f26c2215 484e220a8a ba7b96896e d79ecdd1aa bb3b491e5c 210d5217c6</p>
+<p>文档站整体从 Docusaurus 换成 Fumadocs + Next.js，canonical 域名换成 hermesagent.com，技能和插件页直接跳去 marketplace，上游搬走的技能别名和 sitemap 排除也带过来了。fc535da47d 81378925fc a6ef8f9511 d830a8f68a 8b20e5f87b</p>
+<p>cron 的投递失败链补了一批：被拒的发送会为每个 job 和目标开一条 delivery_failed 事件，一个一直拒收的目标只提醒一次，之后按 cron.failure_repeat_alert_hours 再提醒；发送成功才关掉事件；[SILENT] 的 run 不会冲掉 last_delivery_error；failure_deliver: all 只去掉那个拒收的 home，不会连累其他 home；hermes cron runs 会打印每次运行的投递结果。c684a9730e f207de8634 c536eefaa6</p>
+<p>语音回声守卫修了 7 条：语音模式下 Hermes 自己的回复被麦克风重新转写后当成用户的一轮提交上去了，原因是 barge-in 检测只在 TTS 正在播放的那一瞬间生效，播放刚结束就打开的那次录音完全没有回声检查。现在句间空隙的中断也会拿录音前滚去比刚播过的句子，播放结束 3 秒内的录音用同一条规则比，匹配就把麦克风重新待命而不是提交；「yes」这种短答复低于检查门槛，仍然能正常发出去。271e0959c5 26d8c63d77</p>
+<p>@ 引用中性化 11 条：转发别人的文字、贴纸描述、附件文件名、通讯录名字里带的 @ 不再被当成引用解析。503837e0a6 8f5d1d4138</p>
+<p>侧边栏 Load more 能翻过网关 500 行的上限，别的机器上的 agent 也能翻它自己的旧聊天；长项目列表滚到末尾时侧边栏抖动的问题也修了——虚拟列表和 Chrome 的滚动锚定互相触发，滚动位置在 2341 和 2981 之间每帧来回跳，现在关掉浏览器的滚动锚定。0fc4c3637c 739e77684b 21d41abf87</p>
+<p>看板支持定时任务到点自动唤醒：schedule_task 把唤醒时间解析进 tasks.scheduled_until，recompute_ready 在 todo 之前先唤醒到期的，不再依赖外部看守进程；命令行是 hermes kanban schedule --until。c7ec353126</p>
+<p>hermes cloud transfer 把 VPS 上的无头 Hermes 搬进 Hermes Cloud：transfer --agent 替换现有云 agent，--new 走门户资格检查新建，备份、分块复制、保留宿主恢复、撤销点都复用桌面端那套接口。3ef615ff95</p>
+<p>worktree 的孤儿分支回收改成按所属会话判断，年龄只作兜底：以前启动时会把所有没有 worktree 的 hermes/hermes-* 和 pr-* 分支删掉，而分支在活儿干完之前本来就是没有 worktree 的，在飞的工作连同唯一的记录一起没了。现在创建分支时记下所属会话，会话归档才回收，会话还活着或者查不到就保留。cfd03da7f1</p>
+    </section>
+    
     <section id="2026-12-08" class="day">
       <h2>Hermes 日报 2026-12-08：Hermes Cloud 云机进驻桌面端，后台服务默认开启</h2>
       <p><strong>本期覆盖 12 月 7 日 ~ 12 月 8 日合入 main 的提交，共 782 个 commit（不含 merge），另有 20 个 merge。新增 51 个功能、531 个修复、3 个性能优化。口径是按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
