@@ -22,9 +22,73 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 134 期 · 63765 个提交 · 每日自动更新 ·
+<p class="meta">共 135 期 · 64071 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-10" class="day">
+      <h2>Hermes 日报 2026-12-10：桌面端 Portal 打磨、每个 agent 独立的本机执行权限、Connections 接入 ChatGPT</h2>
+      <p><strong>本期覆盖 12 月 9 日 ~ 12 月 10 日合入 main 的提交，共 306 个 commit（不含 merge），另有 5 个 merge。新增 11 个功能、233 个修复、3 个性能优化。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端 Portal 做了一轮整体质量打磨，设置页的 Machines 与 Hermes Market 工具栏一起清理。</p>
+<p>「在这台电脑上执行」从一个整机开关改成每个 agent 单独设置，默认按需询问。</p>
+<p>Connections 页新增 Model providers 分类并接入 ChatGPT，Google 那批应用提到页面最前。</p>
+<p>打包版桌面端开始显示自己的发布通道，Canary 与 Stable 可以并存安装。</p>
+<p>桌面端自动跑的 git 读取不再执行仓库自带的 hooks 和 filters，打开陌生仓库不会执行它的程序。</p>
+<p>网关补上会话卡死与丢失回合的唤醒和告警路径。</p>
+<p>重点条目：</p>
+<p>桌面端：Portal 整体打磨</p>
+<p>问题：Portal 这一版上线后积累了一批观感和交互问题——空态欢迎语和输入框重复、菜单触发器只认 data-state 导致 aria 状态不同步、页面 hero 上的 Find more 按钮半透明压不住背景、Messaging 图标用浅色画在浅色块上看不清、Hermes Market 的 profile 选择器挤在筛选栏里、设置页一堆卡片没有统一的分隔线。</p>
+<p>修复：1f748ce2b1 一次做了整轮打磨：聊天空态渲染内容时停靠 Portal 输入框并隐藏重复欢迎语；Tip 包裹的 Radix 菜单和 popover 触发器同时匹配 aria-expanded 与 data-state；AgentOverview 的标题按当前查看的机器筛选；hero 加 portal-page-hero-scrim 对比遮罩，Find more 改成不透明 chip；Inbox 补上与 Library、Routines 一致的页面头；Slack、Matrix、Teams、Mattermost 图标改深色墨画在浅色底上；Hermes Market 的 profile 选择器提到顶部页签行，溢出操作收进菜单；设置里的辅助模型、子 agent 路由包进带细线分隔的卡片，系统状态卡重排，Machines 页的徽章和加连接行一起收拾。</p>
+<p>效果：Portal 与经典界面的设置页在留白、分隔、对比上对齐了，Machines 页和 Hermes Market 的工具栏不再挤成一排图标。</p>
+<p>配套的几处小改：1f90123afe 把新聊天选择器里的三字母 agent 标签换成 AgentOrb 头像；0b92776a3d 让输入框占位符显示当前查看的聊天属于哪个 profile，切到别的 profile 的聊天会立刻改名；7972614bfe 修群聊行悬停时省略号盖住「2 agents」计数的问题，改成原地淡出、行高和标题都不动；e73b1c2f18 修拖拽落点浮层被常驻终端盖住的问题——终端宿主从根级固定层挪进工作区框内，只接受空的分区不再当有效目标，指针在里面的分区优先于只是靠近的；6242671083 把 @ 提及补全和群聊历史里的措辞统一成 Agent in Portal。</p>
+<p>桌面端：在这台电脑上执行，改成按 agent 设置</p>
+<p>问题：这个能力让另一台机器上的 agent（远端网关、SSH、Hermes Cloud）操作桌面端所在的电脑。d34562b0aa 说明原来整台机器只有一个开关，在 Machines 页，默认关闭；只信任自己本机 agent、不信任共用的 code review agent 的用户没有办法表达这个区别。</p>
+<p>修复：每个 agent 在自己的设置里多一行 Off / Ask every time / Always allow（Safety &gt; Your computer），没人设过的 agent 默认「每次询问」，也就是用户不点允许什么都不会跑。Electron 主进程按 agent（连接 id + profile）在 user-device.json 里记模式，每个 device 请求按它来自哪个 agent 判权，授权绑定那个 agent 的聊天；把一个 agent 设成 Off 只撤销它自己的授权、只停它自己的命令。NET 侧给每个远端连接发声明时，用新的 off_profiles 字段列出该连接里被设成 Off 的 agent，后端对它们的会话按关闭处理（不再提供设备、已有的一并撤回）；旧后端不认识这个字段时只收到普通描述符，桌面端自己拒绝。这一行也从设置 &gt; Machines 挪到 agent 自己的设置里，只对另一台机器上的 agent 显示。</p>
+<p>效果：多 agent 场景下可以只管自己那台，不用为了一个共享 agent 把整机能力关掉。</p>
+<p>配套：dbed7f854b 让用环境变量指定的远端主连接也能显示这个按 agent 的设置；fd44bd7873 让每个设备请求按它所属聊天里的 agent 判权；7cc6e76ec7 修「agent 是 Off 的连接挂上去的聊天会挪到该连接」；1d5f00df35 修「一个连接里设成 Off 的 agent 留在那个连接上」；1666adf9ae 把重设计版才用的「machine」这个词从经典界面文案里清掉。</p>
+<p>桌面端：Connections 页接入 ChatGPT，Google 应用提前</p>
+<p>问题：c8a795e543 说明 Connections 页以前只列各种应用，登录 ChatGPT 得绕到设置 &gt; Providers &amp; Keys；Google 那批应用被塞在页面最底的「其他应用」里。</p>
+<p>修复：Connections 页新增 Model providers 分类列出 ChatGPT，Connect 打开的就是 Providers 页同一个 ChatGPT 登录窗口（openai-codex，限定在当前查看的 agent），登录后加入模型选择器。登录完成 ChatGPT 移到 Connected，Manage 打开原来的抽屉：账号、链到设置 &gt; 模型的 Models 卡，抽屉菜单里是 Reconnect 和 Disconnect——Disconnect 就是 Providers 页的退出登录，对继承来的、CLI 持有的、环境变量给的登录隐藏。Google 的 Gmail、Calendar、Drive、Docs、Sheets、Slides、Tasks 单独成类，在两种界面模式下都排在最前，位置在 Connected 之后、Suggested 之前。供应商行是表驱动的，再加一个登录型供应商只要加一条数据。</p>
+<p>效果：登录型供应商和应用在同一页管理，Apps 页签的计数也读同一批卡片（87774b9588），登录了 ChatGPT 会算进去。</p>
+<p>配套：02cefa107d 修抽屉「显示 A 机器的登录、Disconnect 却退出 B 机器」——登录读取、抽屉、登录、断开四者共用一份从渲染作用域钉住的 owner（profile 加 connection），Disconnect 的确认文案也说明这是整台机器上这个 agent 的所有 ChatGPT 账号，共用这个登录的 agent 也会掉线；a366c88984 修抽屉里「选择主模型」链到当前 agent 而不是抽屉自己那个 agent 的设置，并去掉后端只给「最近一次刷新时间」的 Connected 日期。</p>
+<p>桌面端：打包版显示发布通道，Canary 与 Stable 并存</p>
+<p>问题：8fd2c2d590 说明打包发行版（Microsoft Store 的 MSIX、独立 .appinstaller MSIX、macOS DMG/ZIP、Linux AppImage）以前会把更新通道那一行整条藏掉，因为源码安装才有通道，用户看着像没有别的通道可选。</p>
+<p>修复：设置页读打包时烤进 app 的通道和 Store 归属，显示只读的通道徽章、nightly 预览说明和外部链接：独立打包的 Stable 版给 Download Canary，Store 版给 About Canary 文档链接，打包的 Canary 或自定义通道给 Download Stable；九个语种都补了文案。命令行的 hermes update --set-channel 对打包版仍然拒绝改 config.yaml、退出码 2，但 e096f13ce8 在拒绝信息里补了并存安装另一个通道的办法（仍不改 config.yaml）。下载页侧：501aad6818 给 Windows 加了 App Installer 行和 Canary 说明，fc336345ce 给 Linux 补了验证过的 AppImage 行。</p>
+<p>效果：装在 Store 或安装包里的用户第一次能看到自己在哪个通道、另一个通道怎么装。</p>
+<p>配套：27f066417f 把 Windows 打包的签名范围从 exe/dll 扩到 .pyd、.node 和 resources 下 updater 的 ps1 脚本，并校验非 PE payload 的签名，签名坏掉会直接让构建失败。</p>
+<p>安全：桌面端自动跑 git 不再执行仓库自带的 hooks 与 filters</p>
+<p>问题：3138bcfdef 说明桌面端状态栏和 review 面板会对当前打开的项目自动跑 git（status、diff、commit 上下文），不经用户确认；固定的 -c 参数挡不住仓库自己配的 clean/smudge/process filter（走 .gitattributes）和 git 2.54+ 的配置式 hooks，打开一个陌生仓库那些程序照样会启动。</p>
+<p>修复：把 Python 侧那套 noninteractive_repo_git_env 移植到桌面端：每次读之前先列出仓库自己配置里的 filter、hook、include 键名（includeIf 目标直接读、checkout 的子模块也走一遍），逐个用 GIT_CONFIG_* 关掉；有名字发现不了就放弃这次读（fail-closed）。读的时候设 GIT_NO_LAZY_FETCH，commit 日志加 --no-show-signature，免得拉起 gpg.program。用户手动点提交或推送时仍然按普通终端的方式跑仓库自己的 pre-commit / pre-push。</p>
+<p>效果：打开别人的仓库，光看状态栏不会执行它配置里的程序。</p>
+<p>配套：b7d8a02949 让 review 面板的 gitFor 也带上 fsmonitor、hooksPath、pager、editor、external diff、textconv 这些固定项，patch diff 加 --no-ext-diff --no-textconv；ac08df4718 把仓库级 hook.&lt;name&gt;.command 与空名字段也纳入固定名单，include 目标按 realpath 解析，只有路径不存在才算缺失，其它文件系统错误一律拒读，git 低于 2.31（不认 GIT_CONFIG_COUNT）也拒读；4f1c15af48 让部分克隆在任何索引读取之前就拒读，并把 partialClone、promisor、partialclonefilter 的判定扩到所有 scope；30c52c67bb、d3f338580f、650acb0c11 分别修子模块改动保持单行显示、读发现按字节限制 git 输出并限制文件系统查找、候选版 git 不再被判成比正式版新。</p>
+<p>网关：会话卡死、丢失回合、会话存储并发</p>
+<p>问题：00acf2946a 说明一个回合在非正常重启时丢了，会被判 unknown 并把这个会话的 FIFO 挂住；重启后如果没有任何路由或适配器把它接回来，没人告诉运维这个会话被堵了——原来的暂停提示要等新消息到了活跃适配器才发。</p>
+<p>修复：启动恢复会把剩下的人工回合逐个打警告，带会话、准入和 profile，以及 /discard 和 /reset 的出路。队列满的唤醒路径也补齐了（6d5435c9d1 等三条，refs #166476）：_wake_full_fifo 不再因为 held_requests 非空就跳过，被取消或编辑中的请求不再堵住后面的；tracked_write 加 refused 钩子，调用方写到一半被取消也能唤醒 FIFO；自动化准入、API 回合准入、Graph webhook 准入在 queue_full 时也唤醒空闲满队列；queue_full 拒绝改记到 hermes_state 日志，组件日志里能看到。</p>
+<p>效果：重启后卡住的会话在日志里能被发现和处理，队列满时不再需要等下一条消息才恢复。</p>
+<p>网关：会话存储与路由持久化的并发修复（38 条 fix(gateway)）</p>
+<p>问题：SessionStore 的热写路径原来都在一把 _lock 里做，冷加载、热读、_update_entry 的整份保存互相顶着；路由持久化在并发替换、淘汰、恢复之间会丢状态。</p>
+<p>修复：2787ed6c90、e0e54f6a3f、1a5fe57f2f 把热写路径、冷加载与热读访问器、_update_entry 的整份保存挪到锁外；bc5fa6b10e 用版本栅栏挡住锁外的并发替换；3be84ac35c 去重按 key 的候选 CAS 并栅栏外部路由发布；abfff8b1db、b5d7318b4d、83724bbaa6 补上回交失败时保留设置、修复 _save_entry 后重查栅栏、补存的 routing 条目丢失；ff51ec9fd3 让恢复路由的对账与会话淘汰互斥。</p>
+<p>效果：多 agent、多 profile 同时读写会话状态时，路由和恢复结果不再被互相覆盖。</p>
+<p>桌面端：多 profile 的皮肤不再串台</p>
+<p>问题：2cbab0d4b5 说明后台主题和自定义 CSS 只按皮肤名做键，多路复用接进来的后台 profile 会写进同一份存储：default 和 work 各自有一个 neon.yaml 时，给 work 播种或更新会把 default 正在画的 neon 覆盖掉；work 里一个和内置皮肤同名的自带 CSS 皮肤，CSS 会丢，切回 work 也回不来。</p>
+<p>修复：按 profile 保存每个连接报上来的皮肤，只把当前屏幕上的 profile 那份发布进按名字取的存储，切换 profile 时把它自己的那份再发布一次；不在屏幕上的连接只登记配色，不登记 CSS；profile_skins 里不属于当前屏幕的连接干脆不按名字注册。配合 496cb6f2c7 在切 profile 时清掉上一个 profile 的内置 skin CSS、bb52235187 按上报顺序重建内置 skin CSS、f6694cea2c 在重连报回 stock 时重置基线与 7dd37704a5 不再画启动时那份本地皮肤。</p>
+<p>效果：多开 profile、共享同一个 socket 时，主题和自定义 CSS 各自独立。</p>
+<p>tui-gateway 侧还有 10 条同主题修复，把 skin 基线按解析后的 home 做键（b022996485），符号链接的不同写法共用一份，新服务的 profile 第一次出现时按它的 ready 快照推给宿主页签（d970ecbd38），未定型的快照用不匹配任何签名的方式上报（f77c64ad99）。</p>
+<p>配置与技能：config.yaml 解析不了时保留上一份能用的配置</p>
+<p>问题：config.yaml 写坏或只写了一半时，读取会退回上一份解析成功的原始内容；但这份缓存的判定范围过宽，也影响技能配置，恢复时可能挑到较旧的解析结果。</p>
+<p>修复：502df79bf4 恢复时优先用最新的解析结果、解析失败才用缓存兜底；c9734013ca 让恢复缓存以读之前的签名为键、在 _CONFIG_LOCK 下判定；2a484fb926 把原始缓存的恢复范围收回到 load_user_config_raw_last_good；6dde8a83c8 让技能在 config.yaml 解析不了时保留最后一份能用的技能配置，ebaa147352 把警告文案改成说明实际生效的是什么。配置备份侧另有 f1133a3885 保留最大的那份过期好备份、检查锚点和半截丢失，写小不再覆盖大文件。技能文件侧 0daf2d22b6 让符号链接的技能目录可以被发现并安全编辑。</p>
+<p>其他值得记的几条</p>
+<p>feat(catalog) 13d96bfe7b：插件目录加了 hermes-labs-plugins 的 dispatch 终端后端——用户自己写一个程序来驱动的终端后端，先钉在 PR head 上。</p>
+<p>feat(docs) 196b189c85：文档站每页有了 1200x630 的 og 分享卡，用 next/og 在导出时渲染、带页面名和所属分类，替代原来被 X 裁成「ES-A」的 1145x196 横幅。</p>
+<p>feat(persistence) a68df31877：持久化层加了 open_long_read 侧读句柄，长读不再等写锁，项目树的 tree、分页 tree、分页 project_sessions 三个 RPC 都改走它。</p>
+<p>profile 删除没删干净时会有提示：e879c309be 让 /api/profiles 标出删除未完成的 profile，1b3a531b3d 让桌面端在切换后端和空列表时保住这些提示，a11f857e3f 让 profile show 和 alias 也说明删除未完成。</p>
+<p>9a88481989、9640fa7e9e：Routines 页把 /api/cron/jobs 的 401 和加载错误直接显示出来，不再是一张空列表，401 重连恢复和错误优先级一起加固。</p>
+<p>性能：3 条</p>
+<p>9e222cbfa8：侧栏折叠展开以前每一帧都要重排布局、整棵树跟着重渲染，现在逐帧的 reflow 和树的重复渲染都消掉了。</p>
+<p>b377cb13d2：网关的 commands.catalog 改成 stale-while-revalidate，放在 pool lane 上先返回旧目录再刷新。</p>
+<p>5548df4052：TUI 网关的 skin watcher 每 0.5 秒的空闲 tick 不再对每个 profile 名做 Path.resolve，profile 名只在连接时解析一次。</p>
+    </section>
+    
     <section id="2026-12-09" class="day">
       <h2>Hermes 日报 2026-12-09：桌面端可以让远端 agent 在你电脑上干活了</h2>
       <p><strong>本期覆盖 12 月 8 日 06:30 ~ 12 月 9 日 10:55 合入 main 的提交，共 1064 个 commit（不含 merge），另有 13 个 merge。新增 70 个功能、507 个修复、8 个性能优化。口径是按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
