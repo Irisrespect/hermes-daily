@@ -22,9 +22,58 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 136 期 · 64821 个提交 · 每日自动更新 ·
+<p class="meta">共 137 期 · 66011 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-12" class="day">
+      <h2>Hermes 日报 2026-12-12：插件目录一天新增 90 个条目，桌面端失败的更新能自己回来</h2>
+      <p><strong>本期覆盖 12 月 11 日 06:30 ~ 12 月 12 日 06:30 合入 main 的提交，共 1190 个 commit（不含 merge），另有 23 个 merge。新增 122 个功能、443 个修复、13 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
+<p>📌 今日要点：</p>
+<p>插件目录一天进了 90 个新条目、183 个条目被改动，426 条提交动了这个目录。</p>
+<p>桌面端打包版更新失败之后，应用和网关会自己回来，不再需要手动开 App。</p>
+<p>听写实时出字，唤醒词各认自己的名字，Voice 设置里能看到插件注册的合成和识别提供商。</p>
+<p>代码高亮换成约 180 KB 的 WebAssembly 词法器，第一个代码块的 JS 堆从 35.5 MB 降到 0.3 MB。</p>
+<p>Windows 后端向网关迁移从「打印步骤」变成自己动手，微软商店安装明确拒绝自动迁移。</p>
+<p>桌面端：失败的更新能自己爬回来</p>
+<p>打包版（MSIX）Windows 更新这条链在收尾。这次换包前 waiter 会先排空网关，但失败之后没有人把 Hermes 拉回来：一个没装上的包会让消息和定时任务一直离线，只能用户自己手动打开应用。</p>
+<p>现在一旦应用已经退出、waiter 放弃且包版本没有变化，就用成功路径那一套启动方式把装好的应用重新启动，应用正常启动会把网关带回来。应用还在跑的情况下不启动（退出码 2、3，或应用退出前的错误），避免挡住用户可能还在用的 App Installer 窗口。28e99c8cea、1e3cb4d67f</p>
+<p>包注册失败的处理也变了：第一次尝试仍然不带部署选项，之后几次在拿到 ERROR_PACKAGES_IN_USE（0x80073D02）后改用 ForceTargetApplicationShutdown，让 Windows 自己去关掉仍然持有包的进程。原因是按可执行文件路径挑进程的做法会漏掉带着包身份、但从别处运行的子进程（网关拉起的 git、node、浏览器），于是一路注册失败。e273000329</p>
+<p>更新失败之后的暂停恢复同样修了：以前 cancel 用默认模式重启网关，一个只跑会话或带空闲退出的网关会变成常驻网关，连带打开主人没有开的推送和定时任务。现在 pause 先按每个网关自己的 PID 记录读模式（网关退出会把记录带走），把 sessions_only 和 idle_exit 写进条目，重启时一起传回去；cancel 也改成先把取消发给所有暂停中的网关，再等和启动没被取消的那几个。28e99c8cea、9726fd2f17、b7a7e0e3c7、fd21c1f0b6</p>
+<p>Windows 上「谁还占着旧包」的判定也重做：waiter 停掉仍在跑旧包的东西，按 PID 启动时间核对，EFS 加密的资源按字节写升级脚本，包安装目录判定的方式一起收紧。ce5b48d18f、dca3fa4ade、274f3d6087</p>
+<p>桌面端：听写实时出字，唤醒词各认自己的名字</p>
+<p>听写：Portal 输入框上方新增实时转写面板，把 voiceActivityState.partial 的词逐个显示带动画、自动上滚到输入框高度上限；原有草稿仍然在输入框里不被顶掉，转写完成时定格、空闲时卸载，prefers-reduced-motion 和动画暂停选择器也照顾到。46d63ba6e8</p>
+<p>唤醒词：功能其实没被删，是四个 bug 让它看起来消失了。带具名 agent 启动时，监听器布在聊天控制器的 socket 上，麦克风走的是 $gateway 这条指向同一 agent 的第二条 socket，后端逐帧回 not_owner，等于耳朵聋了，每次重新开关还会被告知「另一个界面持有监听器」；现在一次布防的全部唤醒 RPC 都走布防它的那条 socket。从 Hermes 上叫「hey work」会切 agent，但语音请求问的是旧聊天、被新草稿顶掉，现在等新 agent 的草稿就绪后再起语音。 「Hey Hermes」原来解析到布防监听器的那个 agent，在具名 agent 上会把自己再叫醒一次，现在每个登记过的 agent 只答自己的短语（默认 agent 是 hey hermes）。界面上的唤醒开关原来在麦克风或租约失败后仍显示 ON 和「Say Hey Hermes」，现在跟 listening 走并显示失败。6ec21d6231、5381bb1f80、711331383a、d390e7fc63</p>
+<p>Voice 设置：设置里的语音页原来从静态 ENUM_OPTIONS 渲染 tts.provider / stt.provider，插件注册的提供商只有已经是当前值时才显示（配置 schema 其实早就合并了插件项）。现在 enumOptionsFor() 把字段的 schema 选项并进这两个键（大小写不敏感、内置在前），_schema_with_dynamic_provider_options() 把插件发现提到语音合并之前，第一次响应就能列出插件提供商；stt.provider 没有种子默认值、原本不在 schema 里，配置一旦设置就单独提供那一项（未设置仍是自动探测）。90582af158、2a8cb925e4、4ebf260775</p>
+<p>桌面端性能：代码高亮换词法器，输入框不再每键重排</p>
+<p>高亮：原来 renderer 里一个 19 MB 的 chunk 装下所有 Shiki 语法和主题（643 个提前解析的 JSON），每个 renderer 在第一个代码块上都要全量求值一遍。现在换成 @pierre/highlights：约 180 KB 的同步 WebAssembly 词法器、约 80 种语言、同样的 GitHub 主题，一层小适配层保住 CSS 依赖的标记（pre.shiki、每行一个 span.line、light-dark() 颜色），代码块、文件预览和两种 diff 渲染看起来一致。在 Electron 44 的构建产物上量：第一个代码块 JS 堆 +35.5 MB→+0.3 MB，renderer 工作集 +122 MB→+13 MB，chunk 加载 190 毫秒→26 毫秒，renderer JS 39.5 MB→18.2 MB，资源数 1200→589。代价是 fish 和 ini 在新词法器里没有语法，按纯文本渲染；浅色主题注释颜色改用新主题自带的 #59636e（白底约 6.1:1）。8da050eebb</p>
+<p>高亮生命周期：两条路径会把旧颜色画到新文本上——缓存未命中的代码块在 120 毫秒防抖期间继续显示上一份 HTML；窗口化 diff 行在 effect 清掉旧 token 之前用旧 token 渲染新文本。现在 HTML 和 token 都带着它们的 cache key、文本、语言和主题一起存，只有匹配时才上色。59c6478df1</p>
+<p>输入框：消掉每按一个键的强制布局和卡片重渲染。5d063266ff 把根壳层的 :has() 换成静态的 data-auxiliary-window 属性，并在 CI 里禁止在 root/shell/thread 祖先上用后代 :has()。c863fe7561、5d063266ff、d40e2ee196</p>
+<p>桌面端：终端可以开在 URL 或云机器上</p>
+<p>以前只有 SSH 机器能挂终端：面板前面是 URL 或 Cloud 机器时，新终端记成 This device 并开本地 shell，固定在这类机器上的页签拿到 no-shell。现在 hermes serve 和网关自己的监听器都提供各自的 host terminal（/api/host-terminal），仍在 request_allowed() 后面（已认证或回环监听；未认证的 --insecure 绑定不开）；桌面端页签记下那台机器，走 Webapp 同一条 retained-shell 客户端，连接自己的凭据换一张一次性 host-terminal 票据，票据走子协议而不是塞进 URL；新终端默认落在面前的机器上，「New terminal on」列出本机和每台机器，页签标题标出机器名；对方 Hermes 版本太旧会直说而不是在本机开 shell；关页签就结束远端 shell。0b4d13b3b0</p>
+<p>插件目录：90 个新条目，183 个条目被更新</p>
+<p>这个目录这一天被社区刷满。按 diff 统计，426 条提交动了 plugin-catalog/：新增 90 个 yaml 条目（目录从 2975 个变成 3065 个），另有 183 个条目被改动，累计 340 次文件修改（按提交意图剔除新增类）。按提交类型看 feat 106 条（plugin-catalog 93 + catalog 13；后者只是作者写了另一种 scope 前缀，改的仍是同一个目录）；fix 17 条是 plugin-catalog 作用域，另有 9 条 fix(catalog) 未并入这个数。</p>
+<p>新增里比较有代表性的：Quick Quote 是社区桌面端插件（banner 加五张截图都从 pin 的 commit 提供）；PostSyncer 做社交媒体排期，托管 MCP；web-contextdev 提供 Context.dev 的网页搜索和抽取；sae-trace 给本地模型做逐轮 SAE 特征轨迹；lunomi、Lyber、Cysuo、amd-tokenlab 是模型提供商；Mercury 是一套主题插件（自定义 2:1 商城封面、Nous Blue 默认色、新会话 Aperture、九种宇宙强调色）；还有 hermes-telegram-stickers、gh-guard、hermes-lookout、Filecoin、Taskade、WorkNext、anarlog 等。语言侧补了韩语包 hermes-lang-ko-plus，韩语的 Session Navigation 提交了收录申请；中文这边讯集插件（intelligence-feed）重新提交收录申请。</p>
+<p>更新侧：hermes-mini 一天推到 0.5.4，hermes-borealis 到 0.4.0，whiteboard 0.1.11，hermes-office、sheets 等一批社区插件跟着更新并重新固定版本；autorag 升到 1.1.0 带 Dazzi OAuth 2.1 relay，另有 hermes-avatar、Hermes LCM 收录，SparkMaaS、Gnani Evon 两个模型提供商。4ea8c357f8、db20f00410、741b1c4fd2、050d4752ee、17c3542d92、8b3480075f、3e2d9f6c1b、5d81e29927、f1a5964d6e、cc819b06f9、92adece8a7、dd6e4b38ab、22ca39605f、93051802c0、b467a64b0a、d47951d72b</p>
+<p>网关：Windows 后端自动迁到网关，商店安装拒绝自动迁移</p>
+<p>Windows 后端迁移以前只打印步骤，现在真的动手控制后端被启动的三种方式：Task Scheduler 的任务被结束并禁用；启动文件夹的条目在进程停止后挪进 backend_migration\startup；手动起的进程直接停掉。rollback 和 --restore 会把每一条放回去并重新启动。跨「已登录／未提权」边界、改不动的任务、含义不明的条目仍然只打印步骤（退出码 6）。网关只有在没有自启时才拿启动文件夹登录项，已注册的网关任务从不重写；无 wmic 的扫描自己跟父 pid，任务拉起的后端不再被误读成手动启动。d55fbaaa85</p>
+<p>微软商店（MSIX）安装明确拒绝自动迁移：那种安装的登录启动器要跑包目录里的 Python，而 Windows 只允许包自己跑，迁过去下次登录网关就回不来（#154335）；计划里把这个原因写出来并保留手抄步骤。f437dd1311</p>
+<p>Linux 侧同时在收 systemd 单元的账户判定：数字 User=、没有 passwd 条目的账户、DynamicUser、User= 读不出来、注释与续行的解析顺序，都改成读不出来就当作未知并按失败关闭，避免以 root 身份写另一个账户的服务目录。ad0b60d2a9、c91b0a2c8b、3f4007677c</p>
+<p>新模型与命令行</p>
+<p>gpt-6.3-astra 进了 OpenRouter 和 Nous Portal 的选择器：105 万上下文、支持工具、low 到 max 推理档位，与 gpt-6.2-astra 一致；在 OpenRouter 的元组里排在 gpt-6.2-astra 上面，Nous 列表从它派生。因为没有精确前缀的上下文 key 能匹配这个新点版本，单独加了 gpt-6.3-astra 的 key，否则离线路由会掉到通用默认值。6ce54ebe20</p>
+<p>display.answer_wrap: word 让现代排版按词换行：原来每条答案整行打印（复制的文本不带插入换行），终端自己在最后一格折行会切断单词，在 Warp 这类自己渲染块的终端里看着很碎。新选项按实测终端宽度（wcwidth 显示格）折行，同时保住围栏代码（在 strip 之前的行上跟踪，按不少于开头长度的同字符裸闭合、两端允许引用前缀）、缩进代码与表格行、带内联 ANSI 的行；本来就装得下的行原样返回，列表项保留标记和悬挂缩进，URL 和路径这类超宽 token 不拆。855147e50b</p>
+<p>插件 API：插件的工具能问自己的桌面端一半</p>
+<p>两个新 API 面，让 pen.dev 画布这类功能以插件形式发布而不是写进核心。ctx.request_client(session_id, name, payload, timeout=60) 在后端发出 plugin.request，送到正在看这个聊天的窗口，返回插件桌面端 ctx.onRequest(name, handler) 的答案；后端会写上发送者的插件 id，所以一个插件只能到自己的那一半。没答复是 PluginClientRequestError(reason=&quot;unanswered&quot;)，handler 抛错是 reason=&quot;failed&quot;，错误跨 plugins.isolation: host 保留类和原因，且不会重放到重连的窗口。&lt;SandboxedFrame siteOrigin&gt; 让跨域 https 页面保住自己的 origin（加 allow-same-origin），托管型编辑器启动时要读自己的 storage、在不透明 origin 里会崩；data:、http: 和指向应用自身 origin 的 src 一律不允许。77c396e4e6</p>
+<p>Slack：斜杠命令的回复落到自己的 invocation</p>
+<p>19 条都在收斜杠命令与队列回复的归属：频道里的斜杠 invocation 每条回复都保持私密，只有 invocation 自己的轮次进私密车道；从队列溢出、或没有自己事件的 follow-up 在频道里回答；DM 的斜杠回复只有第一次尝试替换占位符，部分送达会补进 DM 历史；response_url 失败时回落到整条斜杠回复；/stop 不动它检查到的 park 唤醒；同一个 invocation 的重叠发送先占用 response_url POST。20961de170、7c7948e490、8bebe8cc32、b1a82cba39、7d54990fcc</p>
+<p>备份与云导入：撤销点与外部 provider 的 token</p>
+<p>每个被 import 再次替换的文件在 --keep-host 撤销点里只保留一次，撤销条目按名字对应回同一个文件，扩展撤销点只靠把完整副本改名覆盖上去；_external/ 的 proxy token 在 import 计划的判定阶段就处理，活跃 memory provider 的外部文件里不再残留 token；同一份存在两次的档案从最后一份恢复一次。ccc6473065、a63b8d5a5c、54cd217d37、049e91ce5e、6fd81413e4、6fab05b3e8</p>
+<p>其余</p>
+<p>Kanban 不再把邮箱地址写成作者，未署名的桌面端和 dashboard 评论归到人而不是应用，dashboard 写入按已验证的登录身份记。0978c78220、0cf2bbc4e7、ea68cef896</p>
+<p>TUI 的 /queue 移动重叠时保留已保存的顺序，复用 pid 能释放残留的 journal 锁，journal 写入在客户端之间串行。72a33d57fb、7e0c21cc20、cf5e884ca5</p>
+<p>cron 把被引用的脚本读取放进子进程，读取失败即关闭并限制读取量。33ff606562、9d0852bd7f</p>
+<p>推理档位：服务端拒绝时降到最近的可用档位，不再整轮失败；vLLM 返回 400 并列出可接受档位时按最近档位重试。9f2d219a85、01fba4679c</p>
+    </section>
+    
     <section id="2026-12-11" class="day">
       <h2>Hermes 日报 2026-12-11：桌面端可选 Stable/Canary/Main 更新通道，安装包瘦掉约 1 GB</h2>
       <p><strong>本期覆盖 12 月 10 日 ~ 12 月 11 日合入 main 的提交，共 750 个 commit（不含 merge），另有 46 个 merge。新增 19 个功能、482 个修复、15 个性能优化。</strong></p>
