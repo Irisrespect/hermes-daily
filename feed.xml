@@ -5,8 +5,61 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sat, 12 Dec 2026 06:58:51 +0800</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 06:50:48 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-13：实时语音引擎扩到四个可按订阅计费，/compress 用上后台预生成摘要</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-13</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-13</guid>
+      <pubDate>Sun, 13 Dec 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 12 日 06:30 ~ 12 月 13 日 06:30 合入 main 的提交，共 559 个 commit（不含 merge），另有 7 个 merge。新增 39 个功能、399 个修复、11 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端语音聊天全面提速：流式合成加缓存应答，长工具运行有进度语音，说的话也作为字幕行显示在对话里。</p>
+<p>实时语音引擎扩到四个（GPT-Live、Grok Voice、Gemini Live、ElevenLabs Realtime），默认先走订阅登录再用 API key。</p>
+<p>语音设置页逐个列出每个引擎的登录、密钥和优先级，通话中还会提示用了哪种计费。</p>
+<p>/compress 用上后台预生成的摘要，prepare_ahead 默认开启，摘要随聊天关闭保存到会话行。</p>
+<p>Gemini Transcribe 1 成为内置语音转文字提供商，CLI/TUI 可以指定麦克风与扬声器。</p>
+<p>桌面端语音聊天：开口更快、有进度、说的话也上屏</p>
+<p>流式合成与缓存应答：实测链式语音聊天说一句简单回答要 6~7 秒，跑工具时静默 9~22 秒，TTS key 无效时整段回复无声且只有一行日志。现在客户端直连 TTS 改成流水线流式（每轮一个 AudioContext，最多提前合成两句），OpenAI 与 ElevenLabs 在第一个 PCM 块就开始，其它线走整体 MP3 解码；工具开始或 1.2 秒内没有回复文本时先播一句按工具类型本地化的应答（每轮最多一次，模型说过话之后不再说）。应答句在语音聊天开始时预渲染进缓存，原来 1.5~2.4 秒的延迟变成从内存直接播放，模型也不再自己重复一句前言。每个 TTS 环节都会上报失败原因，语音气泡和门户条直接显示「无法朗读回复：某提供商拒绝了 key，去设置 → 语音修改」。cc0db11eb7、e66a4d59a6</p>
+<p>进度语音：工具跑过 4 秒还没有回复文本，就播一句「正在搜索网页 / 正在读这一页 / 正在执行命令 / 还在处理」，最多每 10 秒一句，回复文本出现、用户打断或本轮结束就停。7581982e40、1cfac96f5c、0e0b2a6a91</p>
+<p>长回答朗读截断：按列表、表格、代码块的位置切断朗读，其它回复念到 60 个词那句为止，全文留在聊天里；实时引擎在本轮收尾时用一句补充说明还覆盖了什么、并提示全文在聊天中。9b3b79a6cb</p>
+<p>语音说的话上屏：应答、进度、任务中途追加确认、实时引擎自己的话与取消确认，以前只有声音没有文字。现在作为安静的字幕行挂在这一轮下面（工作期间的放在提示下方，回答之后的收尾），重复 Hermes 回答或卡片提问的那句会被剔除以免画两遍；这些行只存在渲染进程的 store（按提交 id 归类，localStorage 保存，上限 200 轮 × 24 行），不发给网关、不写进会话消息，也不进模型上下文。8ff623323f</p>
+<p>一个麦克风与实时转写：整场对话共用一条采集流（一段 getUserMedia + AudioContext + 电平 worklet + 约 1 秒 PCM 环形缓冲），每轮收听、实时转写和打断监听都从它取，不再每轮重开设备；语音一开始就打开转写 socket 并带上 pre-roll，取代原来 1.25 秒固定静音加整段上传。voice.streaming_stt（auto|on|off）控制实时转写的开关。c8a0c487f8、dd7a430465</p>
+<p>语音引擎：四个实时引擎，订阅优先</p>
+<p>ElevenLabs Realtime 第四个引擎：它按 OpenAI Realtime 协议兼容层跑在 WebSocket 上，网关用 profile 里的 ELEVENLABS_API_KEY 换短期 client secret（带人格与 ask/steer/cancel 交接工具），桌面端拨 wss://api.elevenlabs.io/v1/convai/realtime，24 kHz PCM16、语义 VAD；LIVE_ENGINES 里加了一行。自动选择永远不会挑它——很多 profile 只为语音合成留着一个 ElevenLabs key，自动不能开始计通话分钟。6a235c6621</p>
+<p>Grok 实时语音扩到 CLI 与 Discord：实时会话（socket、麦克风与扬声器、重连、打断、空闲暂停）、主管咨询与接管、交互式 CLI 的 /voice on，以及 Discord 语音频道（麦克风桥、混音播放、拥挤房间的唤醒名门控、只说话不投文字的咨询投递）都补齐了，桌面端此前已有。eab7b63276</p>
+<p>订阅优先：签了 ChatGPT 或 SuperGrok / X Premium+ 又同时有 API key 的用户，以前会出现一边按分钟计费、另一边额度闲置，额度用完通话直接失败，也无法指定用哪个。voice.gpt_live.auth / voice.grok_live.auth（auto|subscription|api_key，默认 auto）：auto 先用订阅登录，被拒（400/401/403）或额度用完（429）时回落 API key，会话回复带 auth_fallback 说明原因；subscription 只用登录并在被拒时告诉你怎么切到 key；api_key 只用 key。3653ba95a5</p>
+<p>两条订阅链路：GPT-Live 现在能走 ChatGPT 订阅登录（此前只认 API key，而 API 的 /v1/live/sessions 对登录态回 403），offer 转到 ChatGPT 自己的实时语音调用；Grok Voice 的凭证顺序改成 voice.grok_live.api_key、xAI OAuth 登录、XAI_API_KEY，登录被拒时回落 key 并给一行警告，状态里显示来源而不显示凭证。8204d770b7、b3361508dc</p>
+<p>Gemini Live 没有订阅通道，状态里直接报 api_key。</p>
+<p>GPT-Live 的可选问候语：voice.gpt_live.greeting 设了以后，实时通话第一次 session.started 时播一次，默认空、行为不变。82ed41cddd</p>
+<p>桌面端语音设置页</p>
+<p>设置 → 语音 → 对话在引擎选择器下面逐个列出每个实时引擎：订阅登录（ChatGPT / xAI 已连接或「登录」按钮）、API key（已添加或「添加密钥」）、voice.&lt;engine&gt;.auth 三选一（订阅优先再 key / 只用订阅 / 只用厂商 API key），以及下一次调用会用的凭证；Gemini Live 明写没有订阅覆盖。通话中：auto 从订阅掉到 key 时提示这次按分钟计费；选了订阅被拒又没有 key 可回落时，提示里直接给「改用 XX API key」或打开密钥页，而不是原来那句无法启动语音会话。voice.&lt;engine&gt;.auth 的通用字段被隐藏，由这个面板管理；九个桌面端语言与中英文档同步。bdfc701b4d</p>
+<p>压缩：/compress 与预生成摘要</p>
+<p>手动 /compress 用上准备好的摘要：网关后端的 /compress（传统 CLI、Ink TUI、桌面端）以前在临时压缩器上跑 session.mutate compress，常驻 agent 准备好的摘要既没被交出去，还会随常驻 agent 被驱逐而丢掉。现在先把常驻的准备状态交给它，普通 /compress 走自动压缩同一套 fit 检查（同会话、同 head、消息形状、没回退、不会变大）并等正在跑的那一遍，命中就直接拼接；/compress &lt;focus&gt; 与 /compress here [N] 仍然新写摘要。1d196aa5a4、ee976e32c8</p>
+<p>prepare_ahead 默认开启：43 天 4.66 万次准备里 71% 被用上、64% 无需等待、被 fit 检查丢掉不到 0.6%；这一批还去掉了卫生重摘要与关闭/驱逐造成的最大浪费，两个读取方（agent_init 与遥测快照）默认一致。f0c5acbde9、d5d8c8e3e4</p>
+<p>摘要随聊天关闭保存：大约四分之一的准备白做，因为摘要只活在内存里——CLI/TUI/桌面端退出、网关空闲、TTL/LRU 淘汰、网关关停、resume 到别的 agent 都会扔掉。现在关闭时把完成的摘要写进会话行（model_config 的 _prepared_compaction_summary），下一次还能用。8cdd308131</p>
+<p>语音识别与设备</p>
+<p>Gemini Transcribe 1 内置：Google 12 月 10 日在 Gemini API 上线，93 种语言、单次最长 8 小时、smart 模式去口头语并按说话人自我纠正改词。以前给 Gemini TTS 或聊天配了 GEMINI_API_KEY 的人没法拿它做语音笔记。现在 stt.provider: gemini 把录音以 base64 内联 POST 到 /v1beta/interactions 并拼接 model_output 文本；stt.gemini.{model,language,mode}、GEMINI_API_KEY 或 GOOGLE_API_KEY，分片表单次上限 70 MB（100 MB 内联上限减 base64 开销）。自动探测把 Gemini 放最后，免得聊天的 key 抢掉已有的识别选择；选择器行、设置摘要、dashboard schema、桌面端语音设置、状态标签与文档一起更新。0d0f1d6674</p>
+<p>CLI/TUI 选麦克风与扬声器：voice.input_device / voice.output_device 支持序号或名字片段（null = 系统默认），形状与 wake_word.input_device 一致。输入覆盖三条采集路径（按住说话的 AudioRecorder、打断监听 listen_for_speech、全双工 full_duplex_listen），各自按设备原生采样率打开，换设备后下次 start 重开；输出覆盖提示音、思考音、文件播放与流式 TTS 扬声器。/voice status 打印当前设备、名字失效标 NOT FOUND，并列出 PortAudio 设备表。ba9a1ea52b</p>
+<p>桌面端其他改动</p>
+<p>模型选择面板搜索框：AI 模型面板加了搜索框，行用 content-visibility 与 contain-intrinsic-block-size 固定高度降成本，保存中的禁用态提到 fieldset 上以保住行组件 memo。56b897886c</p>
+<p>插件热重载：更新注册了平台适配器和 dashboard API 的插件，以前两者都跑旧代码直到重启网关和面板。适配器构建指纹现在带上所属插件的源码修订号，reload-plugins 把该插件的适配器抽干并从重载后的模块重建、其它适配器继续运行（回复里列出 platforms_restarted）；dashboard 侧每次挂载记录目录修订号，变化后按修订号重新挂载、一次性替换路由，新版本导入失败则保留旧路由与模块。0c6154b4f7</p>
+<p>目标自动重试：目标评审原来的单个 BLOCKED 同时表示「做不到」和「需要用户先做点什么」，都会暂停到 /goal resume。现在拆成 needs_user 与 blocked，暂停原因写进 paused_reason；需要用户的目标在每次用户回复后和时间线复查（约 2、5、10 分钟）自己重查阻塞，最多 3 次，清掉就带原预算恢复并提示「Blocker cleared, resuming the goal.」，3 次都没清变普通暂停。定时复查现在是一次真正的验证回合（提示 agent 用工具测那个阻塞、不做别的动作并报告），而不是再问一次评审。1a7e9e3a93、6f8544587b</p>
+<p>手机宽度下的终端停靠：以前 1024px 以下所有打开方式都会把终端停在聊天下方，半屏桌面窗口也会丢掉侧栏终端，还写进用户自己的布局（预设变 custom、终端被钉成用户摆放）。现在只在手机宽度类（compact，&lt;640 px）生效，且是视口级摆放不写盘：手机刷新会重摆，窗口变宽回到原布局，中等窗口保留用户保存的布局。f1f89ebf75、29289d02f9、ba7d252720、080d7d2778</p>
+<p>Window Glass 在重设计里生效：外壳根把壁纸画在不透明底上，上层永远透不出 DWM 背景（macOS 上是 vibrancy）。现在按经典界面「只有一个绘制者」的规矩来，正文保留 ClearType。44d0b8ad1f、e0fa0da0c8</p>
+<p>桌面端性能</p>
+<p>侧栏点击只重渲染移位的两行：选中态以前作为普通订阅散播到侧栏根节点，70 个 agent 左右时每点一次要 0.4~1 秒才画出来，每个机器分组、agent 卡、聊天列表和每行的两个菜单都重渲染。现在选中态在用到的地方按需读并收窄到各自需要的那部分。d449fbe8a7、fafa662bc4、2790de76d1</p>
+<p>流式时的会话快照写入：每来一个工具结果就重启 600 毫秒定时器，把约 600 KB 快照读回来解析合并再整份写回（一秒两次的渲染主线程大解析）。现在只有别的窗口写过才需要合并，同样的写入直接跳过，写入等 1 秒安静期但最长 5 秒，隐藏或关闭立刻写；30 秒探针、600 条记录、678 KB 快照下写入 51 次降到 7 次。92b7d86770</p>
+<p>侧栏存储、状态图标与语言切换：没变化的侧栏刷新不再重写约 240 KB 的聊天列表（含配额满时淘汰最旧快照的兜底）；空闲时状态小图标从每帧渲染改成每秒 24 次，11px 弧线每步移动不到一个像素；切换 agent 时窗口语言的重新渲染改成一个过渡，语言没变就不重渲染。5562a1fda1、f93d09e3e8、bfb315211f、140e040b8f</p>
+<p>语音修复与听写</p>
+<p>打断静音：GPT-Live 与 Gemini Live 以前要等厂商 VAD（0.84 / 0.79 秒）才停，现在读共享的未消回声麦克风，用户开口约 200 毫秒就把回复静音，没有确认的（咳嗽之类）1.5 秒后继续；标准链式语音从 0.8~1.2 秒降到约 0.3 秒，原因是 Chromium 回声消除在双讲时把近端压了约一秒。被打断后的静音以前会被一句「mm-hmm」固定到回复结束，现在最多 3 秒解除。83a73691e5、269899cb2f、f66040252c、7d8eb5410d</p>
+<p>听写：一次录音只会被结束一次（第二次 stop 拿到 null 会清掉身份并把转写丢掉）；房间听写在发送过程中保留文字并用房间自己的连接与 profile 记录；反转写上限 0 表示不限、超过 600 秒不再被截断；实时识别的文字保持在可见范围内。e836b2a3c9、2c3a7b4f33、0f69e32717、e47a0d52d7</p>
+<p>其他：进度语音被 nudge 跳过时不会再把自己的指令发给模型；答案带附件的口语回合仍然朗读；安静状态下的 TTS 重新朗读按解析后的路径匹配，而不是原始标签文本；重新朗读的音频标签只有指向本回合 TTS 文件时才带语音气泡指令，普通确认音会暂停接收方。0d1146454c、e4d8b8d434、b33e475947、91c8ea6dcc、8ba4bc2f73</p>
+<p>网关与其他</p>
+<p>网关：SessionStore 最后几处存储 I/O 挪出 _lock，整索引扫描之后补上只靠 fallback 加载的对账，崩溃遗留回复判定改用可选的 session_store，类型收紧为具体的 SessionStore。0345795fe1、1b7e940de4、cbeb09a788、405e2a59d9</p>
+<p>账号用量策略：ProviderProfile.account_usage_policy() 让任何提供商（内置或插件）用普通 dict 声明用量怎么取、怎么显示——后台还是按需获取、只显示低量还是常驻、精度、警告/危险阈值、是否进 /status、不可用文案与摘要标签；坏值回落默认，/usage 与 /status 里常驻提供商显示一条池化额度条与按模型占比。750514baa8</p>
+<p>本机包迁移与 npm 工具链：迁移后重指生成的 profile 包装器、修掉 profile 别名用的 CLI shim、只修缺了受管 checkout 的启动器、原子替换只剩自己的 POSIX 启动器；pm 侧让 setup 从选中的 store 事实解析 npm、在可写环境里起 npm、Windows 打包版使用可写工具链。e30df115ee、1c6f9cf0c8、631ac8d5a8、c161f16c92、a21ca74fc3、b95e250fed、1237835a35</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-12：插件目录一天新增 90 个条目，桌面端失败的更新能自己回来</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-12</link>
