@@ -5,8 +5,69 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sun, 13 Dec 2026 06:50:48 +0800</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 06:52:21 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-14：桌面端输入框补全历史提示词，Dictate 和远程执行都变成一个开关</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-14</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-14</guid>
+      <pubDate>Mon, 14 Dec 2026 06:34:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 13 日 06:30 ~ 12 月 14 日 06:34 合入 main 的提交，共 216 个 commit（不含 merge），另有 1 个 merge。新增 20 个功能、146 个修复、1 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端交互集中改了三处：输入框从历史提示词 ghost 补全、过期目标一键忽略、每台机器各自的版本和 Update。</p>
+<p>远程和云端 agent 在本机执行变成一个 On/Off 开关，默认开，走正常命令审批；Windows 包更新完能自己重新打开 Hermes。</p>
+<p>语音：Dictate 变成一个开关、说话实时上屏到输入框和通话条；谁回答的规则重写成「Hermes 回答每个问题」。</p>
+<p>外部 CLI 登录搬进应用并支持多账号；插件自动更新默认打开，默认语音转文字不再落到付费 key 上。</p>
+<p>性能：模型列表改成打开时刷新，删掉每 20 分钟的清单与 686 KB 列表下载；网关延迟敏感的存储换到自己的执行器。</p>
+<p>桌面端：输入框与目标卡片</p>
+<p>历史提示词 ghost 补全：以前只有 CLI 能按历史补全提示词，桌面端输入框要完整敲一遍。现在敲出以前发过的开头，剩下的部分以灰色 ghost 文字补在后面，右方向键或 End 接受；匹配规则和 CLI 的历史建议一致——草稿最后一行去比每一条历史提示词的每一行，新的优先。历史来源是本聊天自己的消息加上 profile 共享的 .hermes_history（经典 CLI 与 TUI 已经在读写这个文件），新增两个 owner 方法 prompt.history.list（返回最近 1000 条去重记录）和 prompt.history.add（按 CLI 自己的格式追加桌面端发出的提示词），所以任何一个界面打过的提示词在其它界面也能补全；因为文件跨所有聊天，只有本机 owner 能调用。9a9752fdc3</p>
+<p>过期目标一键忽略：被判定暂停好几天、或者崩溃后一直停在 active 的目标，卡片会永远压在输入框上方，唯一出口是「...」→ Clear goal → 一句「清掉当前目标？此操作不可撤销」的破坏性确认，对已经死掉的工作语气不对。现在目标 done、或会话空闲且 6 小时没有新回合时按 stale 处理：卡片显示已经空闲多久、状态颜色变淡，给一个 X 的 Dismiss goal 按钮（同时替换菜单里的 Clear goal），走同一个 goal.clear 但不再要确认；还活着的目标保留确认。详情弹窗拆成独立模块，卡片维持在代码健康度上限内，并新增桌面端截图场景。3f39d71382、0b5cb5d963</p>
+<p>桌面端：多机器版本与更新</p>
+<p>About &amp; Updates 重做成一张机器列表：以前页面把保存的机器拆成 Version 卡（「Desktop app」一行加窗口所在机器一行）和一份「其它机器」列表，切换窗口时窗口自己的机器会在两块之间跳，「Desktop app」和「This device」读起来像重复。现在是一张静态列表：每台机器一行，包含名字、版本、状态（Up to date / Update available (vX → vY) / Version unknown / Updated by Hermes Cloud），落后时带这台机器自己的 Update；窗口所在的机器挂一个 This window 标签且永远不动；Check for updates 和 Update all 放在列表头部。be419ee3ed、b7938f4f1f</p>
+<p>每台机器各自的版本：版本来自各自后端的更新检查（每次连接查一次，有限次重试，不回答就写 Version unknown），Hermes Cloud 的机器只读显示版本。更新窗口会写明这个后端更新是哪台机器的；侧栏的更新入口也会提到其它机器并打开 Settings &gt; Machines；Update all 逐台列出当前版本和目标版本，只更新落后的那些。之前的问题很具体：fan-out 把所有机器都发去 update-all，只是排除了自己，已经是最新的机器也会白重启；检查失败的机器被当成 Up to date；后台探测会为了读一个版本号去开 SSH 隧道、拉起远端 dashboard 或本地子进程。现在探测走被动接触，只有 Update all、update everything 和单台 Update 拨盘（一次 8 秒）会真的去问，冷机器在被打开前显示 Version unknown；This device 那一行用应用自己的更新器判定落后。4f0a92d325、892beba51a、586b5efc1b、8e7248b537、5877630c04、d284d5d5c2、8530f015a0、791d1d6822、2fdccad13b、b6b32bdf59、b87fdf26a9、27beea28aa</p>
+<p>桌面端：远程执行变成一个开关</p>
+<p>远程或 Hermes Cloud 的 agent 在用户电脑上执行动作，以前每个动作都要过一张额外的桌面端授权卡。现在改成每个 agent 一个 On/Off 开关：On（默认）时该 agent 的动作直接走它正常的命令审批——Ask before acting 该问就问，/yolo 照样跳过；把开关关掉才拒绝。旧版本存下的「Ask every time」和「Always allow」都读作 On，线上声明仍然发 always，老后端读到的行为不变；授权卡、它的 store 和文案一起删除。开关除了在 Ask before acting → More settings → Safety 里，也放到 agent 概览的「What it can use」下的 This computer 一行，两处共用一个 hook。说明文字改成「动作走和别处一样的命令审批」，不再写成好像多一层防护。62dabfd538、b527326bba</p>
+<p>桌面端：Windows 包更新完能重新打开</p>
+<p>打包版应用启动的重启等待程序跑在旧包的 Desktop AppX 容器里，带着这个包的身份。应用退出后它去注册暂存的新版本，Windows 回 0x80073D02，因为等待程序自己就算作应用还在运行；随后的 ForceTargetApplicationShutdown 重试把整个包关掉，等待程序也被关在里面。结果就是新版本装上了但 Hermes 不再打开（v1.0.3 → v1.0.4 的验收实测：13:56:04 容器销毁、13:56:05 新包注册成功、之后十分钟没有重启）。现在应用退出、旧包释放之后，等待程序先把自己复制到新的暂存目录，再用一次性计划任务（交互令牌、不提权、任务自删）把替换和重启交给那份副本。47a041cf1b</p>
+<p>桌面端语音：口述与实时出字</p>
+<p>Dictate 变成一个开关：打开时说话，词实时流进输入框（有流式识别就用流式，没有就由宿主机每约 0.7 秒重转写一次做预览），按钮里带麦克风波形；关掉时转写结果留在草稿里。主输入框不再有录制/停止条、计时器和说完即发，所有控件位置固定。口述到一半说 Talk，会先关掉口述（释放麦克风、文字落进草稿）再开始通话，通话的第一个回合不会把这些字清掉；重新挂载的编辑器也能把草稿拿回来。d89fbaee8f、93e8f36758</p>
+<p>通话里实时显示说的话和波形：说话时自己的话以灰斜体实时显示在通话条上方（和听写流进输入框是同一行），Mute/End 旁边有一个小波形——波形来自各引擎自己的回声消除采集流（AnalyserNode），16 Hz 的预算循环读取，页面隐藏或安静时停采，尊重减少动态效果设置。有实时接口的引擎用自己的输入转写（GPT-Live 的 input transcript delta、Gemini Live 的 inputTranscription、Grok 的 input_audio_transcription.updated），链式 Voice Chat 显示它的实时部分；没有实时接口的提供商由 speech/transcription/preview.py 每约 0.7 秒重转一次，只用于显示，实际记录下来的片段才是最终转写。上一次采样的迟到转写不会把新一次通话的字清空，预览在每个阶段前重新检查开关，并在 profile 把识别改到别的（可能是付费的）提供商时结束。9e83fe6cc0、db946aba76、dc5882876c</p>
+<p>设置页说明启动哪种通话：语音设置和新的语音托盘会写明当前通话按钮启动的是实时语音还是 Voice Chat（Auto 由后端解析），每个实时引擎标 Ready 或 Not set up 以及还缺什么；agent 没有可用声音时，通话一开始就显示一行「无法朗读回复：这个 agent 没有配置声音」并给一个打开语音设置的按钮，后续用文字回答，不再整场静默。唤醒词现在走和通话按钮同一条路径（在当前聊天里只请求启动），语音菜单的开关立刻翻转，失败时带原因翻回去。8b243169ef、1792343d13、796ca766d4</p>
+<p>语音：谁回答的规则重写</p>
+<p>方向是「Hermes 回答人的问题，不是语音模型回答」。以前实时人格会告诉语音自己处理闲聊、常识、算术和追问，实测 GPT-Live 在 5 个问题上自己答了 3 个（两轮采样），只在不确定时才交接。现在每个问题或请求都交给 Hermes，语音只保留对话本身（打招呼、道谢、问你在不在）。反过来，已经被语音答过的话不会重复进下一次请求：只有整句（5 词以上）的回答、并且语音没有反问也没有许下承诺，才算语音答过；「Can you find a restaurant」这种请求即使说成问句，也不会被当成语音答过；「What&#x27;s two plus two, and book a table for Friday」这种一半问题一半请求，语音只答了算术也不会把整句吞掉。函数调用型引擎（Grok Voice、Gemini Live、ElevenLabs）没有安静插话的路径，任务中间被插问时会先说明任务完成后就问，再调 ask_hermes。15003c9383、165130f54e、0cc3474bf7、60fba714e8、d6251ffc92、5cb7c54587</p>
+<p>语音：GPT-Live 1.1 与 Codex 方言</p>
+<p>gpt-live-1 被官方标记弃用，GPT-Live 现在两条路都跑 gpt-live-1.1：API key 调用发 gpt-live-1.1，ChatGPT 订阅登录发 gpt-live-1.1-codex（openai/codex 语音调用用的同一个 id）。迁移 58 → 59 会删掉保存的旧默认 voice.gpt_live.model: gpt-live-1，用户自己选过的其它模型保留，想钉回旧模型可以显式设置。c2c99c856e</p>
+<p>ChatGPT 登录下的通话以前有声音但聊天里什么都没有：双方都没有字幕、没有交接，每次 append 还弹一条「Invalid value: &#x27;ses…end&#x27;」。原因是数据通道的方言不同——ChatGPT 的实时调用走的是 openai/codex 的无边框双向协议，客户端却在发 Live API 事件；两边互相不认：调用方拒绝 session.commentary/thinking/instructions.append 和 session.input_audio.mute/unmute，反过来发 input_transcript.added、output_transcript.added 和 delegation.created，客户端全忽略。现在按 Codex 的方言收发。dac2b3001f</p>
+<p>语音：Gemini 读出完整回答，交接收复链</p>
+<p>Gemini Live 以前只念 Hermes 回答的最后一句：回答是一句一句送进语音的，上一句刚发出去还没开始念，下一句就被当成新的 realtimeInput 打断（实测存了 3 句的答案，只说出了最后一句）。现在口播通知会等上一个回合真正开始。456d9e8ac7</p>
+<p>交接的可靠性也补了一串：GPT-Live 承诺了但没打开的交接仍然会到 Hermes；迟到的 delegation 会并入已经恢复的交接；「承诺」只在一个还没答过的查找上成立，挂断就丢掉；恢复之后的新请求算独立一回合，工具动作类的承诺也走恢复；被替换的请求的长回答收尾与还在播放的结果音频会一起停下；一个没有用户话语的交接不会被当成 Hermes 的回合。c316f6118a、e2809d2fcf、b2cffb664c、f4affc580d、7927b03e7f、3bb79e7aa9、f29ba635e4</p>
+<p>语音：桌面端走托管网关改成宿主中转</p>
+<p>客户端直连语音时，渲染进程拿到的是托管 openai-audio 网关地址和 profile 里的 Nous token：网关不回答 CORS 预检（OPTIONS 401、没有 Access-Control-Allow-Origin），渲染进程的每次 fetch 都被浏览器拦掉，实测日志里 /v1/audio/speech 和 /v1/audio/transcriptions 全是 blocked by CORS policy，识别报 Failed to fetch；而且 token 会轮换，客户端直连本来就不该拿到它。现在托管路由的 STT 和 TTS 都改成宿主机中转（/api/audio/transcribe、/api/audio/speak），由宿主机替渲染进程调网关。e1f4184058</p>
+<p>TTS 选路也修了：配置里同时有旧的托管标记 use_gateway: true 和厂商 provider（比如 elevenlabs）时，其它地方（read_selection、OpenAI audio 解析器、hermes status 的「Nous Subscription」）都认为是 Nous 托管，但 tts_tool._get_provider 只读 provider，合成实际去调了 ElevenLabs——key 失效或者机器上没装 tts-premium SDK 时 check_tts_requirements 直接 False，text_to_speech 被移除，桌面端语音通话变成只回文字没有声音。现在它也honour 这个标记，走托管的 openai-audio 网关，不会回落到 ElevenLabs。GET /api/audio/voice-config 还会报 tts.available，通话开始时就能说明这个 agent 说不了话。8a8b0d7cb2</p>
+<p>登录：应用内跑外部 CLI 登录与多账号</p>
+<p>声明了 login_args 的 provider 现在有应用内登录：POST /api/providers/oauth/{id}/start 在网关所在机器上起 &lt;cli&gt; &lt;login_args&gt;，会话把 CLI 打印的登录地址带出来，接管 BROWSER（用记录器，CLI 不会在网关机器上真开浏览器），接收粘贴回来的 code（送进 CLI 的 stdin），并转述 CLI 的回答，CLI 退出状态算完成。Hermes 从不读 CLI 的 token。890a94f58d</p>
+<p>加账号与桌面端入口：新增 ProviderProfile 字段 login_dir_env_var，对 profile home 下的一个新目录再登录一次，再用 auth_handler(add) 把账号加进池子，并记下 extra.login_dir 以便以后重新登录。桌面端的外部登录卡以「Sign in with &lt;provider&gt;」为主，复制命令的路径收进折叠项；Settings &gt; Accounts 列出每个池化账号的状态（in use / ready / rate-limited until / signed out），可以 Sign in again、Remove、Add another &lt;provider&gt; account。配套修了一条串：CLI 登录会随它的网关一起结束、Windows 下的登录命令行按 PowerShell 字面量引用路径、同一次登录只拥有自己的账号和 CLI、账号列表读最新一次的答案、CLI 没装时停在选择页而不是假装已经登录、插件声明的 CLI 覆盖失效时回落到 profile 自己的命令。5251eafb37、92d3bf4920、238f40dfad、62a0b837ac、c41c7fb3e5、ddb4f5480d、97e82b0b63、2b4de4d132、2f63e0fb55、df4f9c5101、aab61489e9、c60693b3a7、5dc2158dde、f486cf6afe</p>
+<p>插件：自动更新默认打开</p>
+<p>plugins.auto_apply 对从没选过的人默认开：网关每天的插件检查会走和 hermes plugins update 同一套扫描和确认流程，应用目录里的重新固定和跟踪的 Git pull。想关可以 hermes plugins auto-update off、桌面端/面板的 Auto-update 开关，或 plugins.auto_apply: false，任何一处写下的值都会被保留；没有迁移问题，因为以前没有任何写入者把旧的 false 默认写进 config.yaml（save_config 会剥掉默认值，只有开关会写这个键）。3250cf5eae</p>
+<p>无人值守下要可靠，还得说得清做了什么：每一次检查之后，下一个有人看的回合（CLI、TUI、桌面端、聊天）会收到一条通知，写明每个更新过的插件从旧提交到新提交的变更和关闭命令，需要复核或失败的每个插件也单独一条并带要跑的命令；待确认的复核不会每天重复，目标变新才再报。任何需要决定的都跳过并列出来而不是自己应用：新增 Python 依赖（标 deps_declined）、扫描报警、插件范围变大、requires_hermes 太新、--ref 固定。检查和每次应用共用一个目录快照，抓取失败不会让后面的步骤错乱；目录更新只 clone 一次，不退回陈旧的内置固定版本，下载有上限；monorepo 子目录保持稀疏检出；坏配置里用户选过的 opt-out 仍然生效。e714cceb10、97258794f4、3d8e8e414b、acd47f0a6f</p>
+<p>识别：默认语音转文字不再落到付费 key</p>
+<p>没设 stt.provider 时，以前会自动回落到付费 API key（Groq、OpenAI、Mistral、xAI、ElevenLabs、DeepInfra、Gemini）。现在登录了有权益的 Nous 账号就走托管网关（不会用直接的 OPENAI_API_KEY），否则用本地 Whisper、首次使用时安装；显式选过的提供商不变。本地 Whisper 会记住 CUDA 库缺失（cublas64_12.dll 之类）：本进程只试一次 CUDA，之后走 CPU int8，日志记一次。ea591891e7</p>
+<p>性能：模型列表改成打开时刷新</p>
+<p>每个运行中的网关以前每 20 分钟重新下载模型目录清单和约 686 KB 的 OpenRouter 模型列表，不管有没有人打开 /model、也不管这个 profile 用不用 OpenRouter；多 profile 下还只刷新启动 profile 的缓存。定时 watcher 已删除，选择器在打开且副本过期时自己校验：清单走 get_catalog 的后台刷新，OpenRouter 用户走那一行的 provider 缓存刷新，Nous 推荐走自己的 10 分钟 TTL。过期清单改成一次条件 GET——带 If-None-Match 去发 ETag 的那个 URL，304 只续期不动文件，200 才替换；请求失败会记退避，离线时不再每次打开都重试三个 URL。ea9b257afd</p>
+<p>性能：网关的关键存储换到自己的执行器</p>
+<p>会话挂接、准入读取与取消、FIFO 领活、启动恢复、worker 的 claim/verify/persist 以前都跑 asyncio.to_thread，而这个池同时被 MCP 重扫、媒体暂存、配置与模型发现、shell/git 共用，池一满它们就一起卡住。现在这些路径跑在 SQLite store 自己的执行器上：单动词走 store.aio.&lt;repo&gt;.&lt;verb&gt;，多动词步骤走新的 store.aio.call；网络、媒体、MCP 和托管房间的工作不动。配套修了 drain gate 的计数（按 run_in_executor 计到线程退出）、worker_child 的 call 转发、_claim_next 的 tracked_write 落 store 池，以及无人值守的媒体清理不占用这个池。5445c53191、5bbe43864e、76db040a9b、a4293ac01c、dce5bef9ba</p>
+<p>安全：cron 扫描区分「引用」和「执行」</p>
+<p>这批 8 条是 cron 命令扫描器的反复修正，口径统一成：只有 shell 脚本自己的命令词算执行，脚本里出现的路径只算引用。非 shell 解释器（node/nodejs/deno/bun/tsx/ts-node/python/pypy 这个封闭集合）脚本里提到的路径按引用处理，仍然会读会扫，但不会因为「读不到/太大」直接判死；`#!/usr/bin/env python3` 里 os.path.expanduser 展开出来的 state.db 之前被分词当成要执行的脚本，导致整条命令被判死，现在只当引用。反过来，软引用只要目标看起来是 shell（有 shell shebang、.sh/.bash/.zsh/.ksh 后缀，或者无后缀但带可执行位）就仍然跑全部检查，包括 gateway PID 检查——实测的绕过场景是：先写一个 python shebang 版本，再覆盖成 shell 文本去 kill 网关 PID，之前所有版本都被当成数据放过。未知或解析不出的 shebang 保持按 shell 读，解析错误只会偏向更严；`env -u NAME`、`-C DIR` 之后的值会被跳过；写文件用的 heredoc body 按（路径, body）在扫过的最强级别跟踪，被更强的引用重新扫一遍。330a5bd949、e916c57be7、11908993f3、05df523ec1、73b469db68、fcebc11fcf、7d19b59373、8d94b011d4</p>
+<p>附件与消息通路</p>
+<p>附件名字读起来像引用语法（notes:1、notes:1-2、notes!）时，以前会被当成行范围或带标点的引用，回合读到隔壁的 notes；现在这类名字会加引号。消息车道的附件在回合里现在指向同一个文件：workspace 按 dispatch 的 owner scope 读，引用改成绝对路径，attach 之后改过 cwd 也不会读到同名文件；恢复的消息会话也能暂存附件；受限 profile 的附件放在它这个回合真能读到的地方；命名 profile 上的 bot relay 改用自己的信箱（以前 stdio 的 roster.sync / outbox.drain / reply 读默认 profile 的 &lt;root&gt;/bot_relay，看不到别的机器上的 agent，排队的 DM 也从不经过那条路）。webhook 和 cron 投递会遮住环境里的会话身份，只保留 profile 范围和显式运行元数据，并在 /bg 构造 agent 之前就打开会话跟踪。58b4b5c56f、1766dad8a6、f3f9e16f9a、c9e8001bb0、fa5918bf93、b7373cf86d</p>
+<p>其他：额度、视频分析、压缩与工具链</p>
+<p>免费额度：Nous 网关现在给每个免费层账号一个终身消息上限。读它的 429 free_trial_used 时不论还要等多久都当成额度用完：给登录文案、不给重试，并在后续回合保持这个结论；剩 10 条时开始显示 x-nous-free-messages-remaining 的粘性倒计时，原地更新，Nous 的回复不再带这个头时清除。dd3b62f96a</p>
+<p>视频分析：Codex Responses 支持视频分析（采样帧加 input_audio）；同时修了 FFmpeg 调用的可取消抽出、亚秒回落、tool-role 音频省略和严格音频校验，FFmpeg 走 hermes_platform 的命令定位与子进程环境，stdin 接 DEVNULL。a59bc0e216、172cad3b0a、05862f9e40</p>
+<p>压缩与派发：手动 /compress 在可用路由上用 Responses 的 compaction_trigger；修了流上的 response.completed 要求、严格状态检查、把 import 提到模块作用域、原生手动压缩不触发本地 would_grow 保护、保留明文历史并在摘要派发生命周期内运行。派发批次里没用完的摘要额度可以在批内共享。eb4d78886a、cb24a8ea41、cfa383527a、6ec00a9776、db672f0057、78fbb02b25、cb1298072f</p>
+<p>SQLite 与配置：修复用的 integrity_check 由守护线程心跳续租泄漏、updater 预检的 quick_check 超过 2 GiB 时跳过；WAL chmod 测试标 requires_wal；config_store 增加了跨进程文件锁、空写跳过、expected_version CAS，patch_keys 持有锁、拒绝远程 CAS，保留 NixOS/包管理器的键写入与 0600 权限。16f2d5e152、e9f5620aa4、b12615d9a6、be5707ffa8、7e31e4c09a、49b097db1c、cc560d0d53</p>
+<p>工具链与目录：security.require_https_downloads: true 可以关掉明文 http npm 镜像的例外（校验过的字节仍然用，未命中就拒绝，loopback 仍允许）；插件目录把 tripo 重新固定到 0.1.2（先跟着 tripo-cli 0.11.5 的模型退役重固定，再固定到 0.11.6 的精确版本）、新增 Warlock 条目、proof-finder 升 0.1.1；文档应用改成在 Next.js 下以 /docs 提供（Fumadocs 导航、i18n、Markdown 与 llms.txt 路由、docs MCP 端点、构建期 git 日期）；desktop-rig 成为一条命令的桌面端前后对比装置（每个 leg/机器槽位的常驻 worktree、假机器、假模型、CDP 驱动），并修了槽位按 slug 撞车、first-run 卡片按撇号匹配失败、失败 shoot 不再发布产物。c6f26285fd、1432121f30、de63bb8c12、760c2ac64a、c92cb57eb6、7d618d5f43、f137b8cccb、8006730f15、ac01ce16ac、9f58712e76、5688fd7b31、62a65f8c39</p>
+<p>另外几条零散修复：删掉了「Another Hermes installation is using this agent」这个共享安装警告（它从不说清是哪个安装、不改变行为、也没给可做的事）；桌面端外链统一走 openExternal；agent 主客户端构造失败时会走 fallback_providers，初始化时的回落会说明切换过；profile 模板通过受管的名称解析；update 在迁 checkout 之前先加载 secret_snapshot；home_layout 的 get_profile_dir 保持 CodeQL 可信形状并统一受管子目录；安装 e2e 容忍已经欠下的配置备份清理、插件快照跳过导入时改名的字节码临时文件；Windows 打包更新下载被中途切断时按 HTTP/2 重试；GIT_NO_LAZY_FETCH 改成实测而不是信版本号。1525096d0d、590fc10d93、119dca1919、5119fa3b23、8dda6c9fdf、8f835f6261、50cb290a78、15298b8af9、c754c1e6f4、6bc44d533b、4f602fd0e2、76d0d71f6a、c2269ee7d0</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-13：实时语音引擎扩到四个可按订阅计费，/compress 用上后台预生成摘要</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-13</link>
