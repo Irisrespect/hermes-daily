@@ -5,8 +5,58 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Tue, 15 Dec 2026 07:26:17 +0800</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 07:07:33 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-16：桌面端预览上限提到 8 MB，视频生成支持参考素材与结束帧</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-16</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-16</guid>
+      <pubDate>Wed, 16 Dec 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 15 日 06:32 ~ 12 月 16 日 06:30 合入 main 的提交，共 1078 个 commit（不含 merge），另有 79 个 merge。新增 112 个功能、381 个修复、0 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；1078 条里 subject 含 catalog 字样的提交 502 条，其中插件目录条目约 490 条（feat(plugin-catalog) 71、feat(catalog) 10、chore(catalog) 104、chore(plugin-catalog) 59、fix(plugin-catalog) 17、fix(catalog) 14 共 275 条带类型前缀的，无类型前缀 plugin-catalog: 161 条、catalog: 39 条，再加约 15 条 Add / Pin / Update 自由格式目录条目；其余 10 来条是提到 catalog 字样的 fix、test、docs 或其他目录）。112 个新功能里 81 个是插件目录条目（feat(plugin-catalog) 71 + feat(catalog) 10）。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端：文件预览上限从 512 KB 提到 8 MB，可以 Preview anyway 强制加载整份文件，远程 HTML 产物放到 64 MB；长会话「Show earlier messages」不再空转或死锁；Markdown 预览加 Export 菜单；新建 routine 可以先存暂停。</p>
+<p>视频生成：video_generate 拿到参考图、参考视频、参考音频、结束帧和镜头运动；Kling 4.5 Preview、HappyWan / HappyWan Prime 进 FAL 选择器；21 个 FAL 视频档位可选；新增改已有视频和语音驱动说话头像。</p>
+<p>Microsoft Office：一份带版本的事实表一次生成 brief、xlsx 和 pptx（handoff_pack.py）；一份带引用的报告导出 Markdown、Word 和 PDF（report_export.py）。</p>
+<p>连接器与用量：连接器开关改成每个 profile 自己一份列表，不再影响同账号下其他 agent；用量 429 冷却与旧读数带时间，换账号即作废。</p>
+<p>后台稳定性：plugin 更新与并发配置编辑共享写锁；profile 转移 22 条撤销修复；网关待重启时先不做 multiplex 迁移；停止会话会取消子任务迟到的自动重试。</p>
+<p>桌面端：预览上限与长会话</p>
+<p>文件预览上限 512 KB → 8 MB：桌面端预览超过 512 KB 的文件以前直接拒绝，现在上限提到 8 MB；超限时也能点「Preview anyway」强制加载整份文件，远程 HTML 产物（artifact）的上限放到 64 MB，且嵌入的 JavaScript 在隔离环境（isolated）里运行。947f18b315、d7021499fa</p>
+<p>长会话「Show earlier messages」不再空转或死锁：在很重的 transcript 上点显示更早的消息，以前会出现点了没反应（隐藏计数 hiddenCount 为 0 时补历史的预算不增长）以及卡死（展开过的重页面在流式输出溢出时与翻页互相等待）的情况。现在 REST 回填保持 head 连续性、hiddenCount 为 0 时预算自己增长、展开的重页面在流式溢出时留在原页；第 1 页仍用基础预算。528e9ea003</p>
+<p>侧栏边缘悬停展开可以关闭：窄视口下贴着窗口边缘会滑出隐藏的左侧或右侧面板，现在这个行为走一个持久化的 `$edgeHoverReveal` 偏好（默认开），关掉之后鼠标停在边缘不再弹出侧栏；Ctrl+B / Ctrl+G、标题栏按钮、PANE_TOGGLE_REVEAL_EVENT 这些显式展开照旧工作（commit 原文写的是 Cmd，Windows 上是 Ctrl）。开关在 设置 → 外观（总览和 Window &amp; layout 两处），设置面板可搜索，已在各语言本地化。a704c4376c</p>
+<p>右键菜单去掉 Update Hermes：每个 shell 右键菜单（裸窗口、聊天标签、精简的主菜单）以前都无条件挂一条 Update Hermes，哪怕没有待更新的版本。更新入口本来就在 Settings → About &amp; Updates、状态栏版本胶囊和侧栏的 Update available 行，这条已从共享的 shell 菜单项里移除。82e3dcdfe4</p>
+<p>桌面端：导出、routine 与 Quick Entry</p>
+<p>Markdown 预览的 Export 菜单：渲染好的 .md 预览新增 Export 菜单。打开时先问网关运行 Hermes 的这台机器能写 Markdown、Word、PDF 里的哪几种，写不了的直接灰掉并给原因（没有文档环境、没有 LibreOffice、SSH 工作区、后端版本旧），在开始干活之前就告诉用户。导出发送的是菜单打开那一刻预览显示的文本，之后盘上文件被改不会混进去；结果提示会列出生成的文件、被跳过的格式以及掉了链接或引用的产物，并提供 Open PDF / Open copy 和 Show in folder。配套 90e47f0fa5 把导出走网关，文件写在这条会话和网关上，导出完成后能直接打开或定位。0b5b4f1ce2、90e47f0fa5</p>
+<p>新建 routine 可以先存暂停：重做后的 routine 表单以前只能创建即刻生效的任务，一个快到期的时间点可能在用户还没看清之前就触发。现在「Save paused」在同一个创建请求里带 paused: true（后端在第一次加锁写入时就按暂停存），随后打开 routine 页面，点 Resume 才真正生效；回车和 Create routine 的行为不变，保存失败会把草稿留在表单里。cron 侧配套在 profile 存储锁下把暂停草稿一次提交、解析并校验保存目标。5719c902c8、c5cf0d66ab</p>
+<p>Quick Entry 附加别的应用窗口：Quick Entry 多了 Window… 按钮——按标题或应用搜当前打开着的窗口、选一个、看一眼可删的预览块，然后跟提示词一起发给当前聊天。主进程只为 Quick Entry 渲染器枚举和截图，截图放在一次性、绑定 owner 的句柄后面，提交时才解析；主渲染器把它作为那一条提示词的显式图片附件发送，不会把主输入框自己的图片块扫进去。列表之后被关掉的窗口捕获会失败。ea9f8cf79b、36fa6c3457</p>
+<p>上下文弹窗显示套餐额度：上下文仪表盘的弹窗以前只算这条聊天的 token，订阅还剩多少额度要另去状态栏或模型选择器看，结果上下文快满和套餐快用完看起来一样。现在弹窗按当前会话的路由从会话已缓存的模型目录读出「Plan allowance」，显示每个窗口的已用比例和重置时间（百分比，不显示 token），并说明新开聊天只释放上下文、不释放额度；本地或自定义端点、按量付费的 key、多账号池这类没有真实数据的路由不显示这一节。adeed26747</p>
+<p>限流读数带时间与过期：被限流（HTTP 429 或其他失败）时，用量选择器以前会把上一次读数当实时用量继续发最多 15 分钟，然后无声消失；在一个登录下抓的读数还会继续回答换账号后的查询。现在所有 fetcher 的 429 在共享抓取边界当限流处理，按 retry-after 停住刷新；失败后的单账号行带 usage.last_known（窗口、as_of、reason throttled 或 failed、retry_at），最多保留 6 小时，重置时间已过的窗口丢掉；单账号槽记住抓取时的登录。弹窗和选择器里被限流的读数会显示读到的时间、原因和下次重试时间。9849b77c01、a548daae31、d8e37aaf62</p>
+<p>桌面端小项：悬浮宠物在应用缩放变化后保持在屏内（012127c49d）；自定义 agent 美术在启动和网关重连时 hydrate（eecbe7b6c0）；有插件控件时 Portal 输入框自动展开成两行卡片，避免插件按钮把单行输入挤坏、模型胶囊被截断（013d8e89c5）；Keenable 的档位跟着它自己的 KEY_ENV 走，分能力选的档位 PUT 时持久化到 web.provider_tier.&lt;backend&gt;（50d8186e57）；保存 key 后刷新账号列表并对齐 toolset 就绪状态（d6631452f6）。</p>
+<p>视频生成：参考素材、结束帧与镜头运动</p>
+<p>video_generate 支持参考图、参考视频、参考音频、结束帧和镜头运动：video_generate 现在按模型和路由声明能力，提供 reference_image_urls、reference_video_urls、reference_audio_urls（参考生视频）、end_image_url 和 camera_motion。只有 capabilities() 声明了的模型才在 schema 里出现这些字段，各自带模型自己的数量上限；调用方传了未声明或超过上限的输入会被明确拒绝，而不是像以前那样被丢掉。FAL 直连把参考任务路由到各家自己的 reference-to-video 端点（Kling O3、Wan 3.0/Prime、HappyWan/Prime、MiniMax H3/H3 Max/H3 Max Turbo、Grok Imagine 1.5、Gemini Omni Flash 1.1、Happy Horse 1.1、Seedance 2.0/Mini/2.5）；Nous 托管路由目前只接参考图，没有规则支持的组合会带上路由名拒绝。本地文件和数据 URL 走共享上传器。455c25bd3e、ffab20d5c9、c5f945f794</p>
+<p>Kling 4.5 Preview 进 FAL 选择器：fal 在 2026-12-14 上线 kling/v4.5-preview 的文生视频和图生视频：3–45 秒单次成片带音轨，1080p 约 $0.197/秒，480p 草稿档约 $0.049/秒。新家族 kling-v4.5-preview 的整数时长被夹在 3..45，图生视频接收 start_image_url 并丢掉 aspect_ratio（由图片决定），不发 seed、negative_prompt 和音频开关（两个端点都没声明）；不给 duration 时显式发 10 秒，避免直连默认 10 秒、托管路由按 30 秒预留的不一致（1080p 约 $1.97）。直连 FAL 时还能带 end_image_url。c2ad95f1cd、7d5769c776、77b65c3f4d</p>
+<p>HappyWan / HappyWan Prime 进选择器：阿里 HappyWan（fal，2026-12）生成 2–45 秒单次成片，原生音频，480p–1080p，支持文生或首帧图生，schema 形状跟 Wan 3.0 一致但没声明 seed 和 negative_prompt。Nous 托管路由上的 HappyWan / HappyWan Prime 参考端点支持最多 10 段参考音频（调用方自己上传、必须显式给时长），本地和数据 URL 音频走共享上传器，不给时长或给第三方音频 URL 会在提交前被拒；参考视频在网关没有时长上限，仍只在直连路由提供。0bf2feb2a0、2b67802572、ac826be1ea、498c65a9ca</p>
+<p>21 个 FAL 视频档位变成可选：托管网关本来就在跑的 21 个档位进入选择器：Seedance 2.0 Fast / 1.5 Pro / 1.0 Pro / 1.0 Pro Fast，Kling 3.0 Turbo（standard 和 pro）/ 2.6 Pro / 2.5 Turbo Pro，Wan 2.6 / 2.5 Preview / 2.2 A14B / 2.2 A14B Turbo / 2.2 5B，Hailuo 2.3 / 2.3 Pro / 02 / 02 Pro，Grok Imagine v1，LTX 2.3 Fast / 2.5 Pro，Luma Ray 3.2。每行都按 fal 实时 OpenAPI 两个端点建、并对照 Portal 的 FAL 规则校验，发出去的 key 不超出两端点的交集；新档位同时标出结束帧支持和 LTX 2.5 Pro 的镜头运动。992994a684、eececbd984</p>
+<p>改已有视频与说话头像：Nous 网关准入 xai/grok-imagine-video/edit-video 和 fal-ai/infinitalk。Grok Imagine 1.5 把 video_url 送到 edit-video 端点改一段已有视频；新的 Infinitalk 家族接收 image_url（人脸）加 audio_url（语音）生成说话头像，duration 映射到 FAL 的 num_frames（4k+1 网格，41–721）。媒体输入按模型由 capabilities() 的 video_input / audio_input 声明，没声明的模型 schema 里不会出现；每个 FAL 结果都带 request_id，作为 source_request_id 传回在托管路由上证明是调用方自己的结果。b0e5efb911</p>
+<p>视频相关修复：参考媒体的上传改走已发布的 video provider API（b927bcc2ff），格式不对的媒体参数直接拒绝、每一种都预检、未放开的托管输入在提交前门控（461aa6ede4），上传 WAV 之前先校验（ac826be1ea）。</p>
+<p>Microsoft Office：一份事实表与一份带引用报告</p>
+<p>handoff_pack.py：一份事实表生成 brief、表格和幻灯片：同一个调研产出一份简报、一个表格和一份幻灯片时，以前每个数字要在三份文件里各抄一遍，试点阶段的 caveat 传不到幻灯片，源日期或金额一变要手工在三份里找。现在 handoff_pack.py 接收一份带版本的 fact table（每个数字带 case ID、结论、数值、日期、来源、成熟度、caveat）、一个 brief 模板和一份用 {{fact:ID}} 占位的 pptx_create deck 规格，一次写出 facts.xlsx（Facts 页、图表、Sources 页）、brief.md（带 report_export.py 用的 Sources 块）和 deck.pptx。每张幻灯片的备注带本页事实的 case ID、来源和 caveat，重排后还在；只有本页每条事实都有 case ID 时才显示 Verified 徽章。build 只重写事实或模板变了的产物，要覆盖上次构建后被手改过的产物会直接退出（exit 2，不落盘），最后逐项核对输出与表：数值打架、把试点阶段数字当生产数字、没有 case ID 却有徽章都算错。062b62fab7</p>
+<p>report_export.py：一份带引用的报告导出 Markdown、Word 和 PDF：按老办法用 soffice 把 .md 转出来会丢掉表格、引用和所有链接（soffice 把 .md 当纯文本），docx_create 也没法表达链接。report_export.py 从同一份报告快照生成三种格式（sha256 记在 &lt;stem&gt;.export.json），[n] 引用变成指向对应 Sources 条目的上标链接，Sources 条目和行内链接保持为外部超链接，表格仍是表格。转换器在写之前检查，缺哪个按格式报错、Markdown 照出（--require-all 则 exit 3）；引用找不到 Sources 条目会中止导出；每个产物都会重新打开、比对链接目标。9948de7b0a</p>
+<p>相关的 office/research 修复：这批另有 14 条 fix(microsoft-office) 和 11 条 fix(office)，主要修报告里证据引用的边界（多行 ledger 引文留在引文框内、按 ledger 行数定界、普通 blockquote 里的引用在脚注后不丢）、表格在 Markdown 块边界处收尾、图表快照在发布前解码；12 条 fix(research) 修引用重写时保留代码块、掩码 key 的位置、报告代次和 worker 记录在同一把锁下重置。</p>
+<p>图像生成：Nano Banana 3</p>
+<p>Nano Banana 3 进 FAL 目录：Google 最新的图像模型 google/nano-banana-3 及其 /edit 端点（image_urls 最多 14 张参考图）加入 FAL 目录。FAL 按 token 计费，成本跟分辨率和思考档位走，所以条目钉死 1K、medium thinking、每轮生成一张，image_generate 不透传 resolution、thinking_level 和 limit_generations，调用方抬不上去；实测一次 1K 请求约 $0.05。Portal 的 google/gemini-nano-banana-3 映射到同一条 FAL 条目，托管选择器里只列一次。配套：成本旋钮显式钉住，覆盖改不动（a1a668abfd）；没给 image_url 时 reference_image_urls 能填满 FAL 上限（e986521336）；超过源图上线的编辑直接拒绝，从选择器文案里去掉 8K（3f167f31f2）。abfc66f271</p>
+<p>连接器：每个 agent 一份开关</p>
+<p>每个 agent 自己一份连接器开关：同一个 Nous 账号下所有 profile 共享已连接的应用，桌面端「Available to agents」这个开关以前写的是账号级的 Portal 成员策略，所以给一个 agent 关掉 Gmail，会把所有 agent 的 Gmail 都关掉。现在每个 profile 保留自己的 tools.connectors.disabled_connectors 列表：Hermes 侧按它过滤工具网关返回的内容——关掉的应用搜索命中被丢弃、schema 不返回、列表里标成关闭、调用在发出前就被拒绝，不需要改 Portal 或网关。桌面端的每 agent 开关写的就是 profile 这份列表（只有把一个更早的账号级 off 重新打开时才写成员策略），各语言文案都改成「这个 agent」。配套 4 条 fix 处理并发读写、拼写不同的应用名绕过开关、以及连接多个应用时只拒绝本 agent 关闭的那些。e7ac2e11bd、4b26e0f539、c303dd2055</p>
+<p>用量与凭据：429 冷却、登录切换、Anthropic 借用登录</p>
+<p>用量限流的完整冷却：这一批有 17 条 fix(usage)。除了读数带时间（见上文 9849b77c01），429 现在会让所有刷新路径按完整的 retry-after 停住（d8e37aaf62），用量 429 不再被当成「没有凭据」上报（7297e7867b 在 agent 侧）；恢复的会话，其用量条、刷新和冷却都绑定到对应凭据和端点（474e8b2a41）；选择器读取限定在已确认的 profile 和路由绑定上（bc0d358298）；被 bench 的借用 Anthropic 登录在池子里按资格跟随（dfc64b53d2）。</p>
+<p>Anthropic 绑定登录与语音 GPT-Live：7 条 fix(anthropic) 修借用的 Claude Code 登录在保存、文件同步期间被移除或 bench 后不会复活、绑定行在刷新锁下复查、存的 bench 按登录指纹匹配（ff014f8522、7408914dd9）。语音 7 条 fix 修 GPT-Live 的 aside / 修正排队：排队的语音要等修正判定完再放行、修正过期时不会释放更新的 hold、忙的一轮接受或拒绝后再走（0f0cd44b1a）。</p>
+<p>后台稳定性：plugin 更新、profile 转移、更新与 delegation</p>
+<p>plugin 更新保留并发的配置编辑：一次 plugin 更新可能覆盖掉在「选择扫描」和「替换文件」之间成功保存的配置，只看扫描结果还会把新插件选择误判成改了别的无关 key。现在最终的读取、journal 和替换共享同一把本地写锁，按真正的 render 输入校验选择、保留无关改动、选择冲突就重试；跨 profile 按顺序加锁、合并共享目标、迟到冲突时只回滚自己的写入；符号链接被替换后重新获取当前这把锁（f4d9a65842、d8829386be），加锁后重新检查每个 profile 路径（87ee0daf92）。3920da9258</p>
+<p>profile 转移的 Undo 与网关旧 bot：22 条 fix(transfer) 主要修撤销与网关状态：Undo 的清理范围限制在本次转移新引入的 profile 和重试（2a7cfb6b39），在发布 gateway.json 之前先 journal 身份并关掉旧的 legacy bot（1a9d232425），dotenv 按网关的清洗方式解析、BOM 只在文档开头识别、缩写块和 legacy false 都能匹配，host 合并不会打乱文档顺序；backup 侧不再让删除没完成的 profile 复活（7846cce057），也不清掉 live profile 没有的删除记录。网关 14 条 fix 处理重扫、慢取消重连、YAML 开关合并、cron ticker 与 worker 路由的过期完成。</p>
+<p>更新、delegation 与 agent：更新这条线，网关还有待重启时先不做 multiplex 迁移（2163dd9226），只有确实会跑迁移时才提示迁移通知（b77245ec82），launcher 命名的安装状态拒绝原地更新，预恢复副本不再拷被锁的 WAL 索引。delegation 这边，/stop 提交后正在跑的原生异步子任务如果在 provider 限额上停掉，会写一条可恢复行然后被调度器拉起来；现在停止时会在原行标上 auto_cancel，迟到的写入和开机恢复都按被取代落盘，不再自动重试（65d9ddc81f），会话停止也会打断在取消期间开始的自动恢复。agent 侧把 HTTP 200 的安全拒绝计入 failure_attempts 并换成带类型的计数（76dec0289f），turn-end 钩子会说出 provider 失败的类别（c8cca09636）。</p>
+<p>其他：技能与研究证据、插件目录</p>
+<p>技能证据与研究覆盖表：skills 这批修 research 证据 URL 的校验（原始端口在归一化转义之前校验、等价转义只计一次、拒绝畸形 host 和端口，287b359905），cohort_table 把空值当缺失、拒绝没有 host 的 URL（09e7df340c）；新增 parallel-cli 的宽范围研究覆盖表和定向重试（a2ee117aee）。grounded-citations 新增报告级账本、读状态、来源限制和输入回执（b7e30e63bb），并修了分享副本里公网链接被截断、本地链接和 file: URI 要脱敏但不吞掉引用标记的问题。</p>
+<p>插件目录约 490 条：1078 个提交里 subject 含 catalog 的共 502 条，其中插件目录条目约 490 条（275 条带类型前缀 + 161 条无前缀 plugin-catalog: + 39 条无前缀 catalog: + 约 15 条自由格式的 Add / Pin / Update 目录条目），112 个新功能有 81 个来自目录，例如 Hermes Meetings、leakdiff、Quality Router、Token Grid、provider-lens、quotum-usage 0.5.4、Kling AI、Apple Health Analytics、Polish 语言包等条目新增与重新 pin；chore(catalog) 104 条是目录条目审校。</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-15：目标默认轮次提到 250，磁盘满不再卡死，桌面端重排界面与滚动</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-15</link>
