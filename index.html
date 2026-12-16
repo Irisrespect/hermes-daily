@@ -22,9 +22,58 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 141 期 · 68231 个提交 · 每日自动更新 ·
+<p class="meta">共 142 期 · 68690 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-17" class="day">
+      <h2>Hermes 日报 2026-12-17：桌面端归档可撤销、崩溃有提示，hermes machines 把 SSH 机器变成 agent 设备</h2>
+      <p><strong>本期覆盖 12 月 16 日 06:30 ~ 12 月 17 日 06:30 合入 main 的提交，共 459 个 commit（不含 merge），另有 36 个 merge。新增 24 个功能、337 个修复、7 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；459 条里 subject 含 catalog 字样的提交 42 条（插件目录条目），24 个新功能里有 11 个是 feat(plugin-catalog)，其余 feat 13 条。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端：归档聊天多了撤销（toast 按钮约 5 秒内有效，Ctrl+Z 也可撤销）；渲染进程崩溃或上次异常退出，下次启动会用一条 toast 说明；Advanced 模式聊天栏补回 + 按钮，侧栏 New chat 会叠标签；完成音效音量可以调了。</p>
+<p>机器（Machines）：新增 hermes machines 子命令管理命名 SSH 机器，开放的机器会以 device=&quot;&lt;id&gt;&quot; 出现在 agent 的设备工具里，桌面端和 Web 端都能在 设置 → 机器 里看到。</p>
+<p>技能：运行中的会话能发现托管网关提供的技能指南，以 gateway:&lt;slug&gt; 列进技能索引。</p>
+<p>模型：GPT-6.3 Astra 路由新增 Persistent 推理档位，CLI、gateway、TUI 和桌面端模型选择器都接上了。</p>
+<p>后台修复：secrets 快照、多 profile 子进程环境、patch 换行符保留这三批共 37 条；性能 7 条里 CLI 解析器改为延迟加载重子命令。</p>
+<p>桌面端：归档撤销与崩溃恢复提示</p>
+<p>归档聊天可以撤销：最近归档的聊天留在一个有界的内存列表里，归档后大约 5 秒内 toast 上有 Undo 按钮，点一下直接恢复（走 unarchiveSession，双击有防抖）。另外新增可改键的 session.undoArchive 快捷键，默认 Ctrl+Z，在输入框这类可编辑目标里不会触发。macOS 的 Edit 菜单原生撤销以前会把 ⌘Z 先吞掉，现在由主进程把它路由到渲染进程按焦点分发的动作，其余情况仍走原生文本撤销；每条撤销记录绑定它所在的连接、profile 和 id，网关切换后不会误导，同一个 id 的并发归档各有独立句柄；恢复的聊天不用刷新就重新出现在列表里。57ea3139d2</p>
+<p>崩溃恢复提示：窗口的渲染进程死掉（crashed / oom / killed）时，生命周期会静默重载它；上一次运行没有正常退出，下次启动也跟平常一样，用户只看到状态消失。现在主进程用一个小 run-state 文件记下这两件事（每条正常退出路径标 clean），每次加载给主窗口一次提示，渲染层显示一条常驻 warning toast，说明发生了什么（不夸大原因，killed 不等于 OOM），带 Open logs 和 Get help 两个按钮，细节行指向 hermes debug share 让用户自己看过再分享，不会自动上传任何东西。配套两条修复：pre-ready 的重启保留之前的崩溃标记；聊天恢复过程中保持恢复提示，并推荐本地诊断。397fe8718f、bec02f9c7b、19641660ff</p>
+<p>桌面端：Advanced 模式标签栏、New chat 叠标签与完成音效音量</p>
+<p>Advanced 模式聊天栏补回 + 按钮：重做后的 Advanced（Engineer）模式的聊天栏列出了聊天标签，却没有可见的新建入口——侧栏的 New chat 会替换当前标签，唯一的新标签路径是没写出来的快捷键（⌘T）。现在聊天栏里共享的 + 回来了，跟着最后一个聊天标签并打开新标签，和经典壳、侧面板的 + 一致。侧栏 New chat 和它的 agent 选择器也遵循 newChatOpensNewTab：主区域已有聊天时普通点击叠一个标签、Ctrl+点击总是叠标签，Simple 模式仍然替换；session.new 快捷键不变。侧栏入口还记录「显式打开」意图，移动端 Portal 抽屉新建会话后自动收起。c52117779e</p>
+<p>完成音效音量设置：设置里新增持久化的 Completion Sound 音量（HADESK-521），0% 为静音；窗口之间通过共享的持久化 atom 同步，另一个窗口调到 0% 这边也不响；音量滑块只在按了真的改变数值的键时试听，Tab/Shift 和到头的方向键不再乱响；旧版默认音量保持 50%（0.48 增益）。f40cda1702</p>
+<p>桌面端：网关卡顿与磁盘满时的响应性</p>
+<p>网关卡住 + 磁盘满时界面保持响应：fetchJson / fetchPublicJson 从发出时刻起有一个墙钟 deadline，排在 50 socket 池后面的请求会被拒绝，而不是无限等待（HADESK-916）；每个 profile 的侧栏读取最多 4 路并发，给交互请求留下 JSON 池；React Query 对失败查询最多重试一次，超时、abort、磁盘满（ENOSPC / EDQUOT / SQLITE_FULL）和 4xx 不重试；desktop.log 的热路径改成合并的异步写入器，同步 flush 只留给出 exit / crash；UI 偏好的同步把本地磁盘满当作拒绝，不再无限重试，磁盘满时偏好修改留在 outbox 里不丢。0c8cbe1878</p>
+<p>听写跟随当前聊天 agent 的语音转文字开关：composer 以前读一个 app 范围的 stt.enabled，当前聊天属于另一个 agent（Voice 设置里开着语音转文字）时会被误拒 &quot;Speech-to-text is disabled in settings.&quot;；录制本身带着 owner（这条聊天属于哪个 agent），现在 gate 读 owner 自己的 stt.enabled，按 owner 记住配置读取结果。另一条把 gate 收到一个文件（lib/stt-gate.ts）里：每次转写都重新读 owner 的 /api/config（3 秒超时），关着就拒绝，读失败也拒绝并给新的提示；composer、Voice Chat、会话卡片和插件的 transcribeVoiceClip、实时听写流都先过这个 gate。308f481ed8、cae6e70f85</p>
+<p>实时听写丢开头词时改用录音重转写：live dictation 流打开之前录到的音频放在 64 个 chunk（48 kHz 下约 5 秒）的缓冲里，超出部分丢弃；每个 agent 的语音转文字检查在流打开前先跑，慢配置加慢 socket 会冲爆这个缓冲，live 文本丢了开头词而 app 仍优先用它。现在录音器记录溢出，发生溢出时用完整录音剪辑转写。2a772ba87b</p>
+<p>其他桌面端修复：Retry 按钮保留到回复真正结束，而不是文字一出现就消失（5a51649143）；长对话在一轮结束后继续跟随最新回复，内容或视口 resize 带来的 1 像素 scrollTop 下降当布局取整而不是用户上滚（4596a3ebbf）；配额面板显示重置时间、收回恢复后的告警、跟随同级的轮换（7ddeaba584）；过期 OAuth 的模型提供方仍出现在模型选择器里（reauth_required），切换失败时给一条带重新登录按钮的通知（133bbeef80）。</p>
+<p>机器（Machines）：hermes machines 命令行与 agent 设备</p>
+<p>命名 SSH 机器作为 agent 设备：新增 hermes machines 子命令（list / add / remove / test / allow / deny），读写共享的 gateway-connections 注册表（gateway-connections.json），所以命令行加的机器会直接出现在桌面端和 Web 端的 设置 → 机器 里。hermes machines add devbox ssh://user@host --key &lt;私钥路径&gt; 保存时默认做一次 SSH 连通性探测（--no-test 跳过），--hermes-path 和 --remote-profile 指定对端的 hermes 路径与 profile，--no-agent 只保存不开放工具权限；allow / deny 开关 agent 对这台机器的工具权限；test 检查已存机器的 SSH 可达性。SSH 机器开放 agent 访问后，agent 的 device 参数会列出这台机器（device=&quot;&lt;id&gt;&quot;），终端、文件等设备工具都能直接在它上面跑。这个 commit 同时改了桌面端设置页的连接编辑器（agent 工具开关的说明文案）和 Web 端的 agent-tools UX，共 30 个文件、+1327。8c3de149ed</p>
+<p>配套修复 3 条：delegated SSH shell 的状态和工作目录隔离（478e2f54ec）；SSH 绑定拆除时清理子目录（0d7dc6a461）；丢弃被替换的 SSH 绑定迟到的 cwd 结果（7e8a96e4c5）。</p>
+<p>小项：侧栏机器行悬停时，Hermes Cloud 机器会显示 Hermes Cloud Machine 提示，判定用规范的 isCloudMachineRow（被 Cloud 同步接管的手动远端也算），其他机器渲染不变。a33a2d6483</p>
+<p>技能：运行中的会话能发现托管网关的指南</p>
+<p>Hermes 读取 connector gateway 的 GET /v1/skills 目录，把它里面的 Markdown 指南以 gateway:&lt;slug&gt; 的名字列进技能索引；skill_view 能看指南和它链接的 references/、examples/ 文件，skills_list 也会列出。目录按 profile、origin、account、org 缓存，构建索引不发网络请求。回合开始时，能加载技能且能访问 connector bridge（manage_connections，直接或藏在 tool_call 后面）的会话会在目录到期时问一次网关：列出的答案 210 秒后、空或被拒的答案 30 秒后；最多等 5 秒。变化通过每回合的 skills delta 作为用户消息上的一条 note 交给模型，系统提示词和 tools[] 保持原样，前缀缓存不受影响。网关故障期间保留上次答案的行，最多 300 秒后隐藏，每次工具调用仍由网关检查。927b2842eb</p>
+<p>只向该账号实际服务范围内的账户查询连接器指南：以前会向不属于该 gateway 的账户也要指南。fbf419de31</p>
+<p>模型：GPT-6.3 Astra 的 Persistent 推理档位</p>
+<p>新增 Persistent 推理档位，只在 GPT-6.3 Astra 的路由上出现：CLI、gateway、TUI 提供并接受这个选项；桌面端模型选择器和推理控制里，只有模型声明了 persistent_reasoning 才显示 Persistent 这一档，否则隐藏（当前档位已经是 persistent 时仍显示）；web 侧同步。e87dbf2c2f、b8a568e5a3</p>
+<p>Codex 直连 OAuth 的 Persistent turn：catalog 保留 model_messages.persistent_instructions / persistent_turn_budget，新增 apply_codex_persistent_turn()，按 codex rust-v0.177.3 的 persistent_mode 世界状态重放（instructions、每轮预算和截止时间、刷新续期、关闭时的移除提示），通过 per-agent ledger 保持缓存稳定；-900k 上保留 max。7b2fa6f8f4、a252e21f0d</p>
+<p>网关侧门控：prepare_reasoning 检查会话当前路由、prepare_model 检查解析后的目标（含延迟的 typed picks）、launch 覆盖冻结的模型块、config.set reasoning 在提交 pin 之前拒绝；Codex catalog 的记录改为原子写，并在具名的官方 OpenAI Responses 路由上提供 Persistent。80b99bf721、0986b2e4b6</p>
+<p>导入：dashboard 同时只跑一个导入</p>
+<p>dashboard 同一时间只跑一个导入：/api/ops/import、/api/ops/import-upload 和 /api/ops/transfer/restore 在有导入运行时返回 409 import_running 并带上正在跑的 action_id（无论是这个 dashboard、重启过的 dashboard，还是 agent 自己的 CLI 发起的，按 home 的导入记录判定）；每个导入都有 action_id，带 request_key 时从 profile 和 key 派生，丢了回复的重发 POST 会返回已经开始的导入（replayed: true）；/api/actions/import/status?action_id= 回答那次导入的状态，重启后也能回答（按日志头的 id 找），死掉的导入报 interrupted，未知 id 是 404 unknown_action；对已经被后续导入替换的 undo 点拒绝（409 undo_superseded）；/api/status 广告 import_operations: 1。Python transfer 客户端在广告了这个能力的 agent 上带 request key 重试 restore / undo POST 并按 action_id 轮询，中断的导入报失败；老 agent 仍走旧的一次尝试。73ea6a5503</p>
+<p>每个 home 记录自己的导入：hermes import 会在 &lt;home&gt;/backups/imports.json 写记录——开始时一条（HERMES_ACTION_ID、pid、进程启动时间、--keep-host），keep-host 导入拿到 undo 点后记下它，每条退出路径写退出码，进程没了又没有退出码的条目算 interrupted。backups/ 从不参与备份，import 也跳过归档里带的 imports.json。这份记录回答了一件事：重启后导入是否还在跑、某次导入怎么结束的、undo 点是否已经过期。9555cafdf3</p>
+<p>配套：重试不完整的网关导入，并从自己的快照重放 Apply。8d151b922e</p>
+<p>插件：pre_background_review hook</p>
+<p>让插件把技能编辑排除在自动评审之外：新增 pre_background_review 插件 hook，每次自动的记忆 / 技能评审（不含 /refine）在 review fork 建好之后、第一次请求之前触发一次，带上 fork 解析出的 model/provider（aux 路由回退到主模型之后的）、routed、parent model/provider、review_memory、session_id、platform，不传 base_url、凭据和对话内容。回调返回 {&quot;action&quot;: &quot;skip_skills&quot;} 会在推理之前跳过纯技能评审，只用 memory-only prompt 跑一次记忆或合并评审，并把 skill_manage 从 dispatch 白名单里移除（即使 auxiliary.background_review.extra_tools 里点了它）；对外宣告的 tools[] 不变，prompt 缓存和默认行为保持原样。只支持 Python 插件（shell hook 拒绝），fail-open。8096c4f47c</p>
+<p>后台修复：secrets、多 profile 子进程环境、文件行尾</p>
+<p>secrets 这批 18 条，主线是每个 profile 的密钥快照：provider key 的读取改走当前 profile 的 secret snapshot——config.get_env_value_prefer_dotenv 和 credential_pool.get_env_prefer_dotenv 以前各自手读 .env，用户 .env 会压过托管的 .env、${VAR} 模板原样返回、标了 override_existing 的 secret source 输给 .env，现在都从 current_profile_secret_snapshot() 查（按层和模板变量缓存）。一个 source 的 values 和 restore 记录在锁内成对替换、成对读取；routed profile 的 .env 不再给 readers 设进程全局名；后改的 .env 压过没 override 的 source（这类 source 落到 .env 下面的 SOURCE_FILL 层）；模板缓存按文件字节为键；快照的 repr 不再打印值。另有一条 revert(secrets)：撤销 skipped-source 记录，吊销 .env 里的 key 仍需要重启（2054ba35a2）。006b56f752、47e8c502f0、5110d64dfe、aefe7dfd87、d00ebceea1</p>
+<p>child-env 这批 7 条：在 multiplex 网关或 ?profile=b 的 dashboard / 桌面端后端下，os.environ 里是启动 profile 的 key，被路由 profile 自己的 .env 和 secret source 从来没进去过——ACP client、codex app-server 和给另一个 profile 开的 dashboard 聊天以前只用 os.environ 拼子进程环境，结果 profile B 的回合用着 profile A 的 provider key，还带上了只有 A 才有的 key。现在 served_model_cli_env() 用被服务 profile 的凭据构建子进程环境，并把 overlay 带来的 Tier-1 secret 再擦一遍；给另一个 profile 的 dashboard 聊天会在 HERMES_HOME 移动之后重设子进程 HOME，并按该 profile 的策略擦除（含 scope 标记的 profile 和只带 launch .env 的残留）。3baca19df4、65e26c1ddb、b5cee0ce55</p>
+<p>file-ops 这批 12 条：patch / 编辑的换行符保留——未改动的行保留自己的行尾（CRLF、LF 混合和 BOM 都覆盖），V4A hunk 按整行拼接，replace_all 相邻替换的 CR 边界不重叠，patch 起点落在 LF 半边时也保留 CRLF，新增行沿用被替换行的行尾，超过匹配上限时两个 hunk 之间的行保留自己的行尾。a359d418c8、96a26c6519</p>
+<p>性能优化 7 条</p>
+<p>CLI 解析器构建时延迟加载重的子命令 handler import 和 bundle 扫描，启动更快（da06f89fe1）；文件 patch 每个 hunk 的保留上下文行只遍历一次，长替换不再二次方（d3c0a40bd3）；定位补丁编辑时跳过不可能的行比较（c8f16246da）；按页编号时顺带检测行截断（d2cf73a08c）；请求的页一结束就批量数剩下的换行（125f8b410d）；compaction 的锚点索引避免重复扫描文件路径（51d98b1485）；包管理每次环境查询只读一次已安装工具记录（c524387ba8）。</p>
+<p>网关与桌面端小项</p>
+<p>网关 42 条 fix：prompt 历史文件权限改成 owner-only 0600（1bb26c5deb）；凭据形状的 prompt 不再进桌面端 prompt 历史（b49dfe9e37）；最后一个 viewer 关掉时释放 cua-driver（dc093965ea）；此外还有 relay 命令顺序（fe9a5d0148）、重启交接（eae68b2d2a、3db6d9d5ae）、cron 报告分片重连后补投（f49756e85f）、Docker 附件先暂存再进沙箱（8777a6515a）等一批修复。</p>
+<p>插件目录 42 条</p>
+<p>7 个新条目：byparr-plus v0.1.0、advanced-github、Competitor Tools、Recruiter Tools、kanban-board-context、strava（只读 Strava MCP，Hermes 托管 OAuth，Portable Agent Plugin v1）、LintLang。更新包括 LinkBunny Exchange 1.0.3 / 1.0.4、ha-sidebar-navigator 0.10.0 到 0.12.1 的多个版本、rss-reader 1.3.0 到 1.3.2、ImageGen 1.11.0 / 1.11.1、supersearch-public 0.13.1、Advanced GitHub 0.1.4 到 0.1.6、kanban-board-context 0.3.0、strava 0.2.0、nvidia-switchyard 0.2.0、archytan-lite 0.1.3、agent-model 等。42486a5b54、c1c4bfdfe6、c943031720、ba3d7dd478、6e7269b0fb、6a0a4e1c77、868fa1a554</p>
+    </section>
+    
     <section id="2026-12-16" class="day">
       <h2>Hermes 日报 2026-12-16：桌面端预览上限提到 8 MB，视频生成支持参考素材与结束帧</h2>
       <p><strong>本期覆盖 12 月 15 日 06:32 ~ 12 月 16 日 06:30 合入 main 的提交，共 1078 个 commit（不含 merge），另有 79 个 merge。新增 112 个功能、381 个修复、0 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；1078 条里 subject 含 catalog 字样的提交 502 条，其中插件目录条目约 490 条（feat(plugin-catalog) 71、feat(catalog) 10、chore(catalog) 104、chore(plugin-catalog) 59、fix(plugin-catalog) 17、fix(catalog) 14 共 275 条带类型前缀的，无类型前缀 plugin-catalog: 161 条、catalog: 39 条，再加约 15 条 Add / Pin / Update 自由格式目录条目；其余 10 来条是提到 catalog 字样的 fix、test、docs 或其他目录）。112 个新功能里 81 个是插件目录条目（feat(plugin-catalog) 71 + feat(catalog) 10）。</strong></p>
