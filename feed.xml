@@ -5,8 +5,61 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Thu, 17 Dec 2026 07:00:46 +0800</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 06:57:44 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-18：桌面端 43 条修复、输入框预测下一句，本地模型补上 16GB 档</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-18</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-18</guid>
+      <pubDate>Fri, 18 Dec 2026 06:30:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 17 日 06:30 ~ 12 月 18 日 06:30 合入 main 的提交，共 262 个 commit（不含 merge），另有 50 个 merge。新增 10 个功能、192 个修复、2 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；其中 subject 带 CodeQL 标记的 41 条，桌面端 43 条 fix 是最大一组。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端：43 条修复，开窗第一帧的白屏闪烁修了（近白帧 100% → 0.27%），切标签后早晚模型菜单不会再跳到左上角，「回到底部」按钮不再被触控板误触闪烁，侧栏搜索在一个 agent 离线时不再整块报错。</p>
+<p>输入框预测：本地会话的回合结束后，网关会预测你下一句最可能打的话，在桌面端、TUI、经典 CLI 的空输入框里显示成淡色鬼影文字；Tab 或右方向键填成草稿，默认开，可在 设置 › 外观 关掉。</p>
+<p>本地模型：16GB 显卡终于有 Hermes 会推荐的档位了（Inkling 2 Mini 的 3-bit 构建，11.7 GB），32GB RTX Spark 在别的模型放不下时也默认选它。</p>
+<p>稳健性：捆绑技能更新不再因为自己在 references/ 里加了个本地文件就永远卡住；413 压缩失败不再开新会话，Stop 能结束缩容重试；损坏的锁记录不会再破坏一个还活着的锁。</p>
+<p>安全与性能：41 条 CodeQL 收口，已保存 API key 的预览、被拒的 bot token、端点 URL 不再进日志和界面；`hermes --version` 在无 commit-graph 的源码安装上从 1.53 秒降到 0.04 秒。</p>
+<p>桌面端：43 条修复</p>
+<p>开窗第一帧的白屏闪烁：每个窗口（桌面端和 Webapp 共用一份 index.html）都会先闪一屏近白 rgb(248,249,254) 再进深色界面。启动脚本只预先涂了 `&lt;html&gt;`，而 styles.css 里 `@layer base` 的 body 背景取的是浅色 :root 变量（color-mix(#f8faff 92%, #f3f3f3) 正好是 248,249,254），applyTheme() 跑完之前 ready-to-show 等到的就是这一帧。现在把启动色发布成 --hermes-boot-background，用不在 layer 里的规则涂 body（不用 !important），applyTheme() 设了 data-hermes-mode 之后规则自行退出，窗口玻璃模式下让位。实测近白像素：桌面端 100% → 0.27%（0.27% 是壁纸基线），连拍 6 帧从 6 帧变 0 帧；Webapp 99.9% → 0.27%。920a3fb1fb</p>
+<p>切标签后模型菜单跳到左上角：标签页隐藏时保持挂载，模型、推理、附件、语音这些菜单如果开在被切走的那页，它的 body 级 portal 会留在新标签页上；那一页失去布局后 Floating UI 锚到零矩形，菜单就停在视口左上角。现在每个 composer 菜单的开合都跟着 usePaneVisible：面板隐藏时在 layout effect 里同步关闭，隐藏期间永远不上报 open（热键或点到已挂载但隐藏的触发器也打不开），被隐藏强制关闭时不回传焦点；紧凑控制面板同样处理。88d9de4dc6</p>
+<p>「回到底部」按钮闪动：use-stick-to-bottom 在任意一次向上的滚轮事件（触控板抬指的零距离 tick）或者任意向后移动 scrollTop 的滚动（弹性过冲回弹）时都会把 isAtBottom 清掉，聊天把那个布尔直接接到按钮和输入框变暗的 atom 上，于是人根本没离开底部，按钮也要演一遍 200 毫秒的进/出场。现在把跟随底部的逻辑抽成独立模块，按距底部的实测距离加迟滞：超过 48 像素才出现，回到 16 像素以内才隐藏，历史窗口总是显示，实时底部总是隐藏；距离在滚动时重读，也在视口和内容的 ResizeObserver 里重读，所以流式增长越过阈值也能露出按钮。切换会话时重置按钮的已显示锁存。c47d70c350</p>
+<p>侧栏搜索报 “Something went wrong”：有一个 agent 离线或者还没初始化时，整块搜索直接报错。现在跳过按需连接和需要登录的来源，用 roster 过滤缓存的 profile，503 的状态统计也不占事件循环。4492480d78</p>
+<p>其它桌面端修复：侧栏 agent 行的加号接上了共享的新会话拖拽 helper，拖到面板条、边缘或中心都会在那个 agent 的机器上开新聊天，按下不到阈值仍是普通点击且拖拽会话会吃掉 release 的点击不重复建会话；设置里 Custom Endpoints 列表头两个壳都加了显眼的「+ New endpoint」，编辑状态改用独立的 editingId 而不是读草稿里的 Provider ID，边输入 id 边新建不会再被翻回「编辑端点」，第二个端点默认不勾「用于新聊天」；粘贴的文件会跟着草稿等到暂存结束，切网关时挂起的粘贴取消，粘贴的视频留在当前聊天，跨 chat owner 的粘贴被拒绝；Chats 上方空白和左栏标题栏可以连续拖窗口；Model pricing 开关在按用量计费的套餐和设置里的模型选择器上都生效；SSH 连接权限错误按「不可达」处理；侧边栏正在后台跑工具调用的聊天不会因为每次工具结果推进 last_active 而乱跳，滚动等一批 streaming delta 也保持原位（分页的项目聊天也是）。54a7413f1d、228fa52bc1、732f6c2283、3d5b636de7、2f975dff5f、3d1e6121fc、902e4f5e30、23d28e8ce3、0075541847、14f9c050e3、71af24bbf0、d78223be6f、e134f36566</p>
+<p>草稿与附件：附件上下文能带到斜杠命令展开后真正执行的 agent（排队启动或 side agent），没用到文件的退回原来的输入框；/retry 和 /steer 在上传失败或回执不明确时把命令和文件退回草稿，而不是排一条可能的重复；interrupt 模式下带附件发送会先停掉正在生成的回复再走普通提交。7a9180e364、0aa5ca03ed、c11926de32、8741b03235</p>
+<p>新功能：输入框预测下一句（鬼影文字）</p>
+<p>本地会话里你的一个回合结束后，网关会预测你下一句最可能打的字，桌面端、TUI、经典 CLI 凡挂着的输入框都会在空输入框里以淡色鬼影文字显示出来。按 Tab、右方向键，或者在桌面端点一下提示，它就填进输入框变成可编辑的草稿，绝不会自己发出去；Esc 关掉，直到下一个回合。78d70a1a1f</p>
+<p>预测是一次纯文本请求：走会话自己的模型，用 side-question 的 fork 路径，system prompt、工具和对话记录按字节重放再加一条 user 消息，所以读的是这一回合的暖缓存，也不往对话记录里写东西。跳过的情况：上一回合没有缓存读或写、无人值守的回合（定时任务、子 agent、one-shot）、非本地平台，以及只有工具调用或者空回复的回合。网关只在自己的 FIFO 排空发现会话空闲时才启动预测，并且只在这一回合仍是最新已结算回合时发布 prompt.suggestion；结算时记 settled_turn，下一次认领会在 event_stream.lock 下作废它，查看端在新回合结束后也只留最新那条。默认打开，配置文件里 display.prompt_suggestions: false 可关。78d70a1a1f</p>
+<p>桌面端的开关在 设置 › 外观（概览和聊天显示两处都列，设置面板里可搜索，各语言都翻了）：$composerAutopredict 这个持久化偏好默认开，关掉之后下一句预测和历史的 past-prompt 补全都不画，也不再拉 prompt history，右方向键、End、Tab 还给编辑器。e36f411025</p>
+<p>四条打磨：连续 20 次预测都没被采纳（用户下一句不以它开头）就改成每 10 个合格回合才预测一次，直到有一条被采纳，发出的文本记在 agent 的 session 事件锁下，所以能对着紧邻的下一回合打分；GPT-6 走 api.openai.com 的 Responses API 时用 low effort 加一条 trailing configuration_update（直接改请求级 reasoning.effort 会重写隐藏指令、丢掉缓存），其它路由跟这一回合的档位；预测请求最后那条 throwaway 消息在 skip_cache_write 时不带 cache_control，Anthropic 和 OpenRouter-Anthropic 路由能读暖前缀又不付缓存写加价，提示词收紧到三句；会话在关闭之后还活着的场景也能拿到建议、大小上限对齐 main、平台名匹配这些审查修复。2637d51f55、87505945f9、7cf582076d、34b3212dbe、bf59a04f13、730a72ec7e</p>
+<p>技能：捆绑更新不再被本地文件卡住</p>
+<p>在捆绑技能的 references/ 目录里放一个自己的文件，以前会让这个目录的哈希变化，整个技能被判成「用户改过」，于是之后所有上游更新（SKILL.md、新的参考文件）都被永远扣住不装。现在按每个来源哈希把随附的参考文件路径记到 profile 本地的 .bundled_references.json，只在证明来源哈希时排除确实的本地新增，再把这些新增逐字节搬过备份/替换流程。对随附文件的修改或删除、references/ 之外的新增、碰撞和符号链接仍然让包保持冻结（不更新）。e4fcea4658</p>
+<p>独立评审又找出三种还会丢用户文件的路，一并修了：已经存在同名 .bak（里面可能是用户唯一的副本，或者是符号链接，会在 rmtree 的作用域守卫上把整个同步搞崩）时改成拒绝更新并说明，.bak 的崩溃恢复不变；rglob 会静默跳过不可读的目录，chmod 000 的私人笔记目录可能通过所有权证明被落在 .bak 里再在清理时崩掉，现在用 os.walk 走、遇到不可读条目直接失败关闭；来源缺失的本地 references/x.pyc 在上游发了 x.py 之后会被当成运行时缓存、下一次更新时消失，现在按碰撞处理、保持整包冻结。参考文件清单的读取也改成容忍 BOM。45007018b9、aa02f15e3f</p>
+<p>新能力：本地模型的 16GB 档位（Inkling 2 Mini）</p>
+<p>之前 16GB 显卡没有 Hermes 会推荐的本地模型：目录里最小的 27B 要 15.3 GiB 权重，超出 14.0 GiB 的预算。现在新增 Inkling 2 Mini 的 3-bit UD-IQ3_XXS 构建（11.7 GB，带 Q8_0 的视觉投影），能在这种卡上以 64K 的窗口下限跑，成为 16GB 档的推荐条目；32GB 的 RTX Spark（16GB 切分的 32GB 机器）在 Qwen4 35B-A3B 和 27B 都放不下时也把它当产品默认。它排在 Hermes 推荐的每一条之后，所以本来装得下别的模型的机器不会改选。官方注明实测是在 RTX 5090（CUDA x64）和 arm64 的 RTX Spark 上做的，没在 16GB 的卡或 32GB 的 RTX Spark 上真跑。6ab5b2e927</p>
+<p>三个 planner 改动才让这个启动成立：循环层——Inkling 2 Mini 的文件声明 24 层并对第 6 到 17 层循环三次，llama.cpp 每多跑一遍各有一份 KV 缓存（48 份而不是 24 份），GGUF 头里的 looped_blocks 报出每个额外缓存对应的块，profile_from_gguf 按它定价，下载下来的文件才会带着全部缓存做规划；默认 microbatch——没有 MTP 的模型以前在所有机器上都 -b 2048 -ub 2048，现在当默认 microbatch 能留在 GPU 上而大的那个不行、或者能换到更大窗口时用 llama.cpp 的默认值，预置里不再带 batch 键；实测运行时余量——条目可以声明 runtime_overhead_bytes（引擎在权重、窗口、logits 和伴随文件之外实际占用的量），Inkling 的条目还带着引擎按窗口缩放的那些缓冲区（每窗口 token 17,408 字节的 K 和 V 等）。catalog schema 升到 4，不认循环层读取的旧版 app 不会取这个条目。6ab5b2e927</p>
+<p>插件可以走 Nous Portal 的凭证通道</p>
+<p>以前插件要调 Nous Portal（账号或管理 API），没有一条把订阅 token 留在插件代码之外的路：helper 只认 openai-codex，插件只能自己 resolve_nous_access_token() 再自己挂 bearer，而目录的凭证规则禁止这么做。credentialed_provider_request 现在多了 nous 这一项：Hermes 通过带锁刷新的解析器拿 token，并且只发到签发它的那个 Portal 源（环境变量覆盖或者已存的登录，否则生产），所以 staging 的 token 不会到生产、反之亦然；核心 provider 的来源改为每次调用时算，读 auth 存储的错误交给插件时不带 traceback。e56ab692b0</p>
+<p>配套五条安全修复：明文回环请求忽略环境代理变量，HTTP_PROXY 拿不到明文 bearer；请求错误重建时把附着的凭证从消息里抹掉（httpx 的解析错误会逐字引用上游字节），解析器内部刷新失败只报类型，回显凭证的 header 名也抹；响应里同样抹掉附着的凭证；resolve 凭证之前先看 transport；一条「不受信任的 Portal」的登录会拒绝，而不是把它发给生产；Nous 请求绑定当前这次 Portal 签入。d38f434ff5、58df91dbf6、ab475f558a、a6fd98716c、5a66bf182e</p>
+<p>bot 屏幕：直播画面不再黑屏</p>
+<p>缩略图正常、大屏查看器黑屏（桌面端）或者一直「连接中 / 重连」（手机端）——这个症状出在 bot 的屏幕跑在终端后端的沙箱里（Docker、SSH）的时候。缩略图和所有 display.* RPC 都带着 profile 的整个 scope、会重新挂到记录在案的沙箱上，查看器的 websocket 两样都没做：它只绑 HERMES_HOME，于是沙箱按启动进程的终端设置去找，Docker bot 旁边开着本地 profile 时会解析成 LocalEnvironment（报「LocalEnvironment cannot exec argv」）或者找不到容器；它也只读本进程的终端注册表，重启过的网关、断掉的 SSH 会话都会报「承载这块屏幕的沙箱没在跑」。</p>
+<p>这两个都是 RuntimeError，而 bridge 只捕 OSError，于是 accept 之后处理函数崩掉：1006 关闭、gateway.log 里什么都没有、一块黑板加一个永远重连的客户端。现在打开查看器走 _open_rfb 时先 bind_profile_scope（home、密钥、终端策略、display.* 的 RPC scope），串流通过 _owned_sandbox_env 走到沙箱，沙箱不可达就用 4001「Bot Desktop is not running」关闭并打一行警告。94c7fec71d、95a026377d</p>
+<p>413 上下文超限：压缩失败不再丢会话，Stop 能结束重试</p>
+<p>413 的字节大头还是之前的对话时，压缩那一趟一停（摘要器鉴权、额度或网络失败、配置的中止、过载）或者撞到宿主超时，以前仍会开一个新会话——可那一趟并没有证明历史有问题。现在两个 413 出口和上下文长度出口共用 _pass_proved_nothing，_payload_too_large_verdict 携带 413 的会话决定，不再事后弹一个标志。f03c9b7e16、1ff7f2abc6</p>
+<p>413 的缩图和去视觉重试以前哪怕 Stop 已经落下也照样 continue，非流式路由上还能再发一次请求；现在都通过 _Recovery.stopped 结束回合，和 long_context_tier 共用 end_turn_on_compression_interrupt。配套还修了可中断的退避休眠（每片只查一次 Stop）、把 fresh-session 标志的决定收到一处、Stop 能赢过一次失败的 413 缩容。76b6726636、c2c615d311、e9ffcef68f、a6da3476e9</p>
+<p>状态与更新锁：损坏的记录不再破坏还活着的锁</p>
+<p>7 条同一件事：state 或 update 的锁记录、更新 marker 里字段坏掉时（start_ticks 不是 int 而是字符串、列表、浮点或布尔，pid 超大或者根本转不成 int，记录嵌套过深），以前会被当成「持锁的进程已经死了」，于是一个还活着的持有者的锁被破掉；或者直接抛异常。现在只有 int 类型的启动时间才能证明 PID 被回收，其它一律保守等待；flock 的持有者 pid 越界或不能转 int 时改为延后处理而不是抛错；带超大时间戳的持有者只描述不抛错；过深嵌套的 holder 记录读作未知，过深嵌套的 marker 读作没有尝试记录，过深嵌套的更新 marker pid 当作没有活的持有者。eaf2da0ed7、8baa0e26ec、e65b5c5d1e、801c6fdc9e、226fae6c57、6510a5450b、9bf295f6d8</p>
+<p>CodeQL 静态扫描：41 条，凭证和端点不再进日志和界面</p>
+<p>密钥预览：CLI 的 provider 设置、Custom Endpoint 设置、Azure Foundry 设置不再打印已保存 API key 的预览，Bedrock 设置不打 key 前缀，keyless 探测日志和自定义池查找日志不带端点 URL；gateway 启动日志不再打出被拒绝的 bot token；Discord 的 voice doctor 不带凭证预览；model-metadata 的探测和实时查询失败日志不带 URL 和异常；agent 的 withheld-key 警告不打原始端点；SSL 的已禁用 TLS 警告不带提供方 URL；dashboard 把后端迁移启动器的异常从响应里拿掉，webapp 的 OAuth 回调页不带异常细节、中继拒绝不带 resolver 诊断；MCP 刷新后的 token 文件改成按私有权限创建；profile 的会话存储诊断不进 API 错误。5a860f4ba0、5347c2b43b、24a8346604、8c84f3ee8c、bd25e710fe、dec784a957、5f786c0dc4、93f7b0b54a</p>
+<p>健壮性：desktop 的连接 socket 状态和未读标记桶改成无原型对象、预览标签桶改用 Map 按 profile 存 key、实时事件只派发注册过的、网关 dial 和 tab 的 scope 与 profile 名按数据打印（固定格式）、Windows 更新交接的参数不进 cmd.exe 且交接在领取前可取消、粘贴的 Markdown 链接标签和 tcsh 拖放和 blueprint 深链都保留反斜杠；dashboard 的 CSS 资源名先做词法限定再解析、bundle 的包含关系在 is_file 之前查、索引别名比较前先查包含、指向文件根外的悬空符号链接写被拒绝；profile id 拒绝结尾换行；LINE 只对数字 message id 去取内容；BlueBubbles 的附件 guid 留在附件端点内；system-atlas 的 HTML 实体一次解码。e219fba134、f1acad4680、92b1efe7a1、3a04b35d47、fd9b1b5b0e、eb7a258150、3c014b7abd、f5af3ea38a、55c950d8c3、095e511cd7、c113553871、526432e7a0、a4f58e4f58、8fea73a78d、4c1f702f32、82725400ba、c146cd8fab、5fcd1f4532</p>
+<p>性能：hermes --version 不再遍历整个历史</p>
+<p>每次查版本在源码安装上都会跑 `git tag --merged HEAD`，这要遍历整条历史；新装机器在第一次 hermes update 之前没有 commit-graph（安装会把 git 自己写 graph 的开关关掉），所以在 hermes-agent 上一次约 1.5 秒，CPU 紧张的机器上会超过 3 秒的探测超时、把安装标成 unknown。现在把 git tag --list 和 git describe 一起跑，用 describe 最近的稳定形 tag 给搜索定界，比它新的 release（最多三个）并发做 merge-base --is-ancestor 检查，更多或者查不出答案就退回整条遍历；查找也不再等 git status 才开始。16 核 Linux、无 commit-graph 上实测：HEAD 1.53 s → 0.04 s，落后一个 release 1.45 s → 0.05 s，15% CPU 配额下旧的答 unknown 而新的答 v1.0.6+231。配套一条保证距离可靠：describe 打的是注解 tag 里嵌的名字、可能指向已经越过 HEAD 的 release ref，现在只用它定界，距离用胜出那个可达 release 的 rev-list --count。992a4b7165、87d2d021fd</p>
+<p>另一条性能是 CLI 的 kanban 解析器：常量拆到独立模块，单子命令的解析器改成懒构建。6624966be4</p>
+<p>客户端目录与技能索引改从 hermes-assets 先取</p>
+<p>CLI 和 gateway 现在先向 https://hermes-assets.nousresearch.com/catalogs/ 取模型目录、插件目录和技能索引，取不到再回退到原来的 docs 地址（模型目录再回退到 GitHub 的原始副本）。docs 那个域名是重定向计费的，CDN 镜像只算带宽。模型目录保留 ETag 复验（校验值绑定发它的 URL，docs 的地址也在回退链里），插件目录把 hermes-assets 认成目录主机并在同一个下载截止时间里逐个试，技能索引试完所有 URL 才拿陈旧缓存。配套修了镜像只在 push 时更新、workflow_dispatch 不更新的问题（publish-catalog-feeds 现在 push 和 main 上的 dispatch 都跑，最新的 run 守卫同时覆盖两种事件，release 仍不移动镜像）；两个主机各自卡住时 15 秒的额度会平分，不再一起把 30 秒的搜索扇出用光导致搜索没命中而不是回退缓存；还拒绝了比镜像更旧的 skills-index 产物。ec8b43135a、a5f8efd8cd、9efe5caea1、c9119c2478、732b81d62b、c819413a56、13788e0fdd</p>
+<p>其它：dashboard 状态快照与网关分批送达</p>
+<p>dashboard 的 /api/status 加了两个只读字段：bound_host 和 auth_provider_issuers（provider 名 → 公开的 issuer id，JWT OAuth 的 provider 返回 client id），只有 socket 对端和 Host 都是回环才给——所以同机的隧道（回环对端 + 公网 Host）和 LAN 上用 localhost 的调用都看不到，Webapp 的未登录裁剪也会保留它们。配套修了双栈回环对端识别、issuer 映射按注册表 key 建（和 issuer map 用同一份快照）、中继请求不给快照。b78d2130ff、6b22377b78、60ae754185、c3649c0566、edff60d684</p>
+<p>网关把等待中的提示和后台结果在回合边界上合成一次执行（保留每条回执、取消栅栏和重启恢复），交互回退队列也改成按批排空；TUI 的排队提示也一样，和后到达的进程退出、watch 命中、子 agent 结果作为同一个回合跑，标成「[User message]」和「[Internal notification, not user input]」。/goal 的续跑以前每个判定过的回合都会再塞一条「继续朝你的长期目标」，堆到过 31 条排队，现在 id 里带 goal 轮次并合并，执行前把同路由还在排队的 goal 唤醒取消掉，轮次变了、goal 不活跃、有活跃委派时丢弃；适配层的续跑也会对着活的委派重新检查。9936f2bec6、7899ff9f67、991671675a、59b1f5e991、ddff5d521a、d9fbbf9fcc</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-17：桌面端归档可撤销、崩溃有提示，hermes machines 把 SSH 机器变成 agent 设备</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-17</link>
