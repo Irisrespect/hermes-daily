@@ -5,8 +5,63 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Fri, 18 Dec 2026 06:57:44 +0800</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 06:55:14 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Hermes 日报 2026-12-19：桌面端引用回复与远程 agent 首次授权、断网自动等待、Gemini Helium 进列表</title>
+      <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-19</link>
+      <guid isPermaLink="false">hermes-daily-2026-12-19</guid>
+      <pubDate>Sat, 19 Dec 2026 06:32:00 +0800</pubDate>
+      <description><![CDATA[<p><strong>本期覆盖 12 月 18 日 06:30 ~ 12 月 19 日 06:32 合入 main 的提交，共 973 个 commit（不含 merge），另有 59 个 merge。新增 16 个功能、502 个修复、8 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；fix 里最大的一组是 fix(gateway) 79 条，其次 fix(agent) 32 条、fix(desktop) 31 条、fix(plugins) 29 条、fix(delegation) 26 条。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端：聊天里能引用回复了（hover 操作、表情面板、右键菜单都能选 Reply）；远程 agent 第一次要在你这台电脑上执行前会先问一句，允许/拒绝都会记住；侧栏 ⋮ 菜单在标题栏和 +/⋮ 簇上右键也能打开，并显示当前生效的快捷键。</p>
+<p>桌面端性能：多窗格场景去掉 backdrop-blur 与隐藏标签上的动画，打开聊天和切换会话不再强制同步布局。</p>
+<p>断网：回合碰到连接类失败后停在原地等网络恢复，用同一个请求接着发，不再把五轮恢复阶梯耗完报「未处理」；等待有 1 小时的持久预算，跨回合、跨网关重启都保留。</p>
+<p>模型：Gemini Helium 进了 OpenRouter（47 → 48）和 Nous Portal 两个精选列表，规范 id 是 gemini-helium，思考下限 minimal。</p>
+<p>网关与安全：启动时一个平台装依赖不再让所有平台一起离线；hermes pause 检查失败也按暂停算；终端子进程不再继承插件密钥和 MCP header 引用；browser_exec 改用自己的审批键。</p>
+<p>桌面端新功能：引用回复与远程 agent 首次授权</p>
+<p>引用回复：以前没法在聊天里回应之前的某条消息。现在消息 hover 操作、表情回应面板、右键菜单都能选 Reply，选中的片段变成引用；输入框上方出现待发送的引用条，Esc 或点关闭取消。引用随 prompt.submit 传（reply_to，老后端会忽略它后再发一次），存成 display_metadata.reply_to，只在模型输入里框成引用。发送后的气泡头部保留引用头，点一下跳回原消息并闪一下。9 套内置语言、桌面端按键目录和网关契约一并更新，排队中的回复和受管的 worker 也覆盖了；quoted 草稿不会走 steer 路径，避免引用被丢掉或挂到下一条消息上。f507dfc8eb</p>
+<p>远程 agent 首次使用这台电脑的授权卡：以前远程 agent 在这台电脑上的执行权限默认就是开的。现在，用户还没回答过的 agent 第一次要在这台电脑上执行时，先在那个聊天里弹一张卡片——Allow 保存为开并把该聊天的授权交给它，之后不再问（每条命令仍走 agent 自己的审批）；Don&#x27;t allow 保存为关，并把该 agent 写进 off_profiles，撤掉它的路由，新聊天不再提供这台设备。没回答之前设置页的开关显示 Off 和「Not asked yet」；老版本保存的 Always allow 读作开，Ask every time 读作未设置。卡片会写明是哪个 agent 在哪台机器上（例如 Let Hermes on Box use this computer?）。88fff5ed71、4ee083a209</p>
+<p>侧栏菜单从标题栏打开并显示实时快捷键：侧栏的 ⋮ 菜单只有一份条目——隐藏/显示右侧栏、关闭工具标签页、布局编辑器——下拉菜单、右键 +/⋮ 簇、右键标题栏空白处三个入口打开的都是同一份，不会走样；隐藏/显示这一行带着当前生效的快捷键提示（跟着改键走），布局编辑器同样。+ 和 ⋮ 这两个 24px 按钮的命中区向外扩了 4px。6d73f27762</p>
+<p>工具面板拖到关闭不丢宽度：把右侧工具面板的缝往深处拖过折叠阈值就直接收起；收起时不写尺寸，点侧栏标签按原来的宽度回来；叠在工具面板里的浏览器也一起折叠。4ac5da1634</p>
+<p>Portal 聊天标签页的实时状态标记：对话在跑或在等输入时，标签页最前面显示和侧栏一样的图标；有未读结果时显示未读点；空闲、草稿和已读标签不带标记。读屏器有对应的状态说明。c084d9b5ab</p>
+<p>免费额度提示：后端下发的 free-tier 通知可以放在通知托盘（试用剩一天、已过期、付款后）或者在输入框的位置整块显示（试用结束的硬停卡片，带 Upgrade plan 按钮）；URL 只放行 Portal 源，不认识的 tone 直接丢掉。7beccd5959</p>
+<p>桌面端修复：浮动输入框、Stop、上下文计量、分支与预览限制</p>
+<p>浮动输入框在窗口缩小后重新抓取不再乱跳：以前窗口缩窄后再拖浮动输入框，光标在边缘按下会把盒子甩出去（旧渲染器实测从 (8, 8) 跳到 (-394, -135)）。现在用可见区域的结果做同样的夹取，窗口被动缩放时保留原来的偏移，窗口放大回来还能还原原位；只在几何或位置真的变了才重算。04059ad89d</p>
+<p>Stop 停在点它的那一次运行上：断线重连后，传输层重发刚才的 Stop 时，可能落到重连之后看到的新运行或空闲会话上。现在 Stop 带着点击时捕获的 execution_generation，重连后只对同一次运行生效。ac2cd40e0e</p>
+<p>上下文计量不再把累计 token 带过来：切换聊天时以前会显示上一个聊天的读数；现在等当前聊天的读数，窗口大小未知时只显示估算的提示词大小、不给百分比，详情面板同样。3c574fc101</p>
+<p>活动会话也能从上一个完成的回合分叉：分支的围栏以前拒绝所有活跃工作，现在只拒未知工作和正在跑的压缩锁，排队、已启动、运行中的回合都能从完整的回合边界分叉；桌面端和 TUI 的 /branch 会把运行中父会话的历史裁到已完成的回合。aadeec779f</p>
+<p>内联预览只画会话工作区里的文件：::preview 以前会加载任何递给它的路径（绝对路径、file:// URL、../ 走出 cwd），回合结束后就自动加载。现在只有解析后落在会话 cwd 里的文件才渲染，其它情况保留经典的预览卡片；在 Windows 上，子资源的 file:// host 和文档所在 host 不同时直接拒绝、不去碰文件系统；已经打开 file:// 文档的标签页也不能把自己导航到别的主机；cwd 是文件系统根目录的会话仍然能正常用实时预览。863e70eab1、519d4957a9、27418f28ac、39f7a67cd3</p>
+<p>其它桌面端修复：隐藏的会话不再计入侧栏的聊天数（8b8975f7bc）；Simple 分屏的关标签控件、重复的多面板开关、拖拽阈值调整、Portal 机器人聊天去重（d4eb52cf30）；最新的分页落在一个工具回合内部时那一回合只画一次（60e1b0e0c6）；Portal 的置顶状态跨缓存同步、本地 owner key 归一（7b0803c65f）；点开置顶聊天时折叠的设备/agent 分组保持折叠（9980f8f368）；没有真正共享的行时什么都不删（9ef8bf542b）。</p>
+<p>桌面端性能：多窗格模糊与隐藏标签动画、切换会话的强制布局</p>
+<p>多窗格场景收掉 GPU 模糊、阴影重绘和隐藏标签动画：叠层的 backdrop-blur 去掉，减少 box-shadow 重绘；不在前台的 keep-alive 面板打上 data-pane-hidden 并设 inert，CSS 把隐藏面板里的动画和计时器暂停，切回去再恢复。9d17576b66</p>
+<p>打开聊天、切换会话不再强制同步布局：侧栏行改用共享的 ResizeObserver 记标题宽度，不再每次渲染后读 clientWidth；标签条把滚动、尺寸、变更测量合并到一帧里做，并缓存书写方向；线程恢复和尺寸固定复用已经读过的度量，不再写 scrollTop 后马上重读 clientHeight/scrollHeight。cbb7cd3f98</p>
+<p>Agent：网络断了先等，恢复了接着发同一个请求</p>
+<p>回合一遇到断网自动等待而不是失败：这台机器完全连不上供应商（网卡/Wi-Fi 掉线、DNS 没了、代理不监听）时，每次模型调用都是没有状态码的 APIConnectionError，回合要跑完 api_max_retries 和五轮自动恢复阶梯（约 5-6 分钟）然后报「Your request was not processed」。现在，重试和 fallback 链都在连接类失败且没有 HTTP 响应时用尽之后，会对路由的第一跳（有代理时的环境代理，否则 base_url 的主机）做一次 TCP 连接检查；如果也不通，回合停在这里只显示一条「Waiting for network」提示，每 5~15 秒复查一次，等这一跳重新通就继续发起同一个 API 调用（提示「Network back after Ns, continuing」）。等待不消耗重试次数和阶梯；Stop/Esc 可以结束等待；等待期间仍算活动，网关的闲置回收不会杀掉这个回合；供应商侧错误（5xx/429/4xx）以及可达的路由仍走原来的阶梯。新配置 agent.offline_wait_minutes 默认 360，0 = 关闭。7878307743</p>
+<p>中断预算写进 state_meta，跨回合、跨网关重启保留：自动恢复阶梯的循环次数以前记在 API 调用的内存里，网关一重启就重新记满。现在按「聊天 + 路由」在 profile 的 state_meta 里记一条持久记录（first_outage_at、deadline_at = 首次 + 1 小时、每次等待前扣剩余次数），同一聊天的后续回合共用；到 deadline 或次数用完就停下并说明原因；用户点 Stop 会把记录关掉，路由第一次正常返回时把记录标为已恢复。普通连接类失败（无 HTTP 状态码）不扣预算，502/503 这类有回答的算。18740c4a4e</p>
+<p>Stop 优先、检查有上限：可达性检查以前在回合线程里直接 socket.create_connection，DNS 没有超时、2 秒限制按地址算、也不看中断标志——一个 150 毫秒时落下的 Stop 要 2 秒才返回。现在解析和连接放在一个工作线程里、整体 2 秒上限、回合每 50 毫秒看一次 Stop；只有一个工作线程，卡住的解析器下次复查时被接上，而不是每 5~15 秒叠一个新线程。7c1c358600</p>
+<p>探测绕过死掉的 IPv6：以前按 getaddrinfo 的结果串行试，第一个 IPv6 地址黑洞就把 2 秒全用掉，可用的 IPv4 根本没机会试。现在走 socket.create_connection（Hermes 进程里有 Happy Eyeballs 赛跑者替换），IPv6 黑洞 + IPv4 可用时 0.25 秒返回，不再等满 2 秒。079c95668e</p>
+<p>同一条路由的等待合并、恢复错峰：同一 (host, port) 的并发复查合并成一次探测，轮询间隔用 retry_utils.jittered_backoff；同一次恢复放行的多个回合错开一个时间槽，槽在 10 秒窗口内回绕，快到 deadline 的回合直接立即恢复不睡到超时；过期的可达性结果不再复用，最后一次复查以 deadline 为准重新连一次；Stop 判定统一读声明的中断标志。c4de60fdb8、61657ee5bd、2e077e764f、d13b13d4b2、ec0e6f8993、580ccd88d2、951eee5fbe、68b9d66adf</p>
+<p>模型：Gemini Helium 进 OpenRouter 和 Nous Portal 列表</p>
+<p>Gemini Helium 接入：规范 id 是 gemini-helium（没有 -4 数字），带一个临时别名 gemini-4-helium；沿用 Gemini 4+ 家族的规则（thinkingLevel、tool-call ID、弃用的采样参数），带 600 秒的 stale-timeout 下限；官方定价快照里输入 $1.50 / 输出 $7.50 / 缓存读 $0.075 每百万 token。它的 thinkingLevel 下限是 minimal（disabled/none 映射到 minimal，includeThoughts=False），xhigh/max/ultra 连到 xhigh；Argon、Carbon、Hydrogen、Neon 的下限仍是 low。OpenRouter 精选列表从 47 条加到 48 条，Nous Portal 精选列表也加了它；列表的默认条目不变（仍是 gemini-3.8-flash）。d22452b026、d1db4d7a2c、1fc1265017</p>
+<p>网关：启动时一个平台装依赖不再拖住所有平台</p>
+<p>启动时把要装依赖的平台放进后台队列：以前 boot 逐个准备平台，全部准备好才连接，一个平台要先装依赖（uv 在慢网下最长 30 分钟超时）就让所有健康平台一起离线、入站排队。现在这种平台交给重连监视器的第一遍：安装离开启动路径，装完再连接（装失败就像 boot 一样被安置），启动中途的启动仍然同步安装。配合的一组修正：多个延迟安装串行跑、启动走 reconcile 锁；已退役的平台跳过这次安装；暂停的平台保持暂停；安装结果只交给这个平台自己的 adapter build；恢复时走中间启动的 claim 检查。7c9010e48d、ef4750b4e1、48e212b5ef、9ce7e2b5fc、c73aba3498、89533bddc5、552d168cab、5aa9fe4602</p>
+<p>多 profile 的启动依赖安装：secondary profile 的启动构建仍然是内联的，但只在平台确实需要装依赖时才去拿和 launch profile 后台安装同一把 _deferred_install_serial 锁（免得共享依赖锁 10 秒后拒绝）；没有依赖要装的 secondary 平台不再去等别人的后台安装。b1e55b72dd、5023da5980</p>
+<p>暂停与重启恢复：unknown_execution 这类只有用户能解除的暂停会按间隔重复提醒（每 15 分钟一次，所有非瞬态暂停原因都提醒，runtime_draining、session_busy 只提醒一次）；hermes pause 的检查文件读取失败时按「已暂停」处理（以前用 Path.exists()，Python 3.14 下 PermissionError 被吞掉返回 False，导致暂停失灵）；插件 API 公开了 agent.estop.check_paused；/restart 在 Windows Store 自动更新删掉旧解释器目录后会去找同一个包家族里还活着的解释器再启动，找不到可用计划时在拆除前拒绝；重启后把还没回答的 clarify 提问连选项和剩余时间恢复；被 Stop 暂停的排队消息在重启、编辑、取消之后仍然暂停。8cc10e9d12、425d42affb、ead0d36086、fe7661a987、6e1207a889、ffd59c92cb、b358b1e6a8</p>
+<p>其它网关修复：图片没能送达时会告诉用户（只有消息真的发到聊天里才吞掉图片通知；Slack/Mattermost 的链接回退只在真的发出后算数，Telegram 的 GIF 也补上了回退标记）；systemd 的 $&#x27;...&#x27; 引号环境变量按 systemd 的转义规则读出来，不再整份拒绝。9badbe1536、56b520db33、94ee35e890</p>
+<p>安全与工具：终端子进程不再继承插件密钥和 MCP header 引用</p>
+<p>MCP 服务器 header 里引用的变量（如 Authorization: Bearer ${VAR}）现在算作 Hermes 自己消耗的凭据，不再进终端子进程的环境，也不会被转发给 stdio MCP；stdio 服务器自己的 env: 条目不变。7fa43e8db5</p>
+<p>插件 manifest 里标记成 secret 的配置（.env 里的 &lt;PLUGIN_ID&gt;_&lt;KEY&gt; 或者 env: 名字）以前只对平台 manifest 生效，独立插件的这些值会进前台/后台终端命令、cron/用户脚本和会话捕获的 shell 环境；现在按绑定的 profile 收集这些名字，并从子进程环境里滤掉。c1fffcfb95</p>
+<p>browser_exec 以前和 execute_code 共用审批键，批准过 execute_code 一整个会话就等于放行 browser_exec；现在用自己的键，提示里写明是 browser_exec 且在本机沙箱外运行。5a73e0cfd0</p>
+<p>桌面端在 Windows 上给密钥文件加只允许当前用户访问的 DACL（icacls），并在重命名前再看一次锁的所有权，免得慢的 icacls 撞上锁的时间窗。e74fcb0b91</p>
+<p>替换不在 Skills Hub 管理范围内的技能现在要加 --force。de2b98c860</p>
+<p>看板导入不再把归档里的 kanban.db 文件直接搬过来（它自带 trigger 和 view），改为在暂存里迁移、只读挂载，再按本次安装的 schema 往新库复制行。8185bdb225</p>
+<p>CLI 以前给任何非 openrouter.ai 的 base URL 都先塞 OPENAI_API_KEY / OPENROUTER_API_KEY，自定义端点的模型探测会带上不该带的 key；现在按运行时同一套主机策略来决定。1e2b7a6912</p>
+<p>本地模型服务器（llama.cpp、Ollama、vLLM）上不再发「预测下一句」的请求（那个请求会占住对话的槽）；托管本地模型的缓存指示跟着空闲卸载走。35d95cbeab</p>
+<p>共享的脱敏配置里不再接受已保存的审批。3956897d6a</p>
+<p>性能小项</p>
+<p>纯 Markdown 表格行不再做代码 span 解析（c01d3a7b4e）；网关里没有左括号的文本块跳过 Markdown 链接扫描（58f56959b6）；按 config.yaml 签名缓存每个 profile 的插件选择（681b1704dd）；遍历 uv.lock 时跳过 artifact 表、在当前进程里探测解释器标记（f1e36e7171）；启动货币检查在进程内回答并在启动时复用（08f0369d43）。</p>]]></description>
+    </item>
     <item>
       <title>Hermes 日报 2026-12-18：桌面端 43 条修复、输入框预测下一句，本地模型补上 16GB 档</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-18</link>
