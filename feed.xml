@@ -5,7 +5,7 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sun, 20 Dec 2026 06:54:00 +0800</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 06:57:03 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
       <title>Hermes 日报 2026-12-20：桌面端自定义强调色与云端转移、聊天跟随滚动规则重写、密码管理器退出即锁、Windows 更新等网关退出</title>
@@ -23,7 +23,7 @@
 <p>自定义强调色：以前桌面端的强调色是固定的。现在 onboarding 的外观步骤（discovery 的 make-it-yours）和设置里的 Appearance 都能挑一个自定义强调色——新增 custom-accent-swatch 色板组件，选色时实时预览，保存后生效；选中的色还会给背景插画和缩略图着色。配套修了三处：着色后选区的文字墨色改成按选区推导以保证对比（6a2cd82e60）、关闭时丢弃没写完的预览（d4e6087e56）、色块改用自己的 Tip 提示而不是浏览器原生 title（1ea396b96f）。49497686cc、19f5fd675b</p>
 <p>Transfer to Hermes Cloud 改成「复制」：设置 &gt; 备份与转移里的 Transfer to Hermes Cloud 以前会替换掉整个 agent，现在改为把本机的 agents 复制进云上的机器、跟云上已有的并存；桌面端的 Replace-the-whole-agent 路径去掉了。勾选步骤列出每个 agent 默认全选，重名要改名（Copy 按钮在名字都不冲突之前不可点），完成后列出哪些没过来——bots 关着、定时任务暂停、要重新登录的登录项（Nous 不用，云端 agent 用自己的），同一次转移可以 Undo，Undo 只删这次运行加的 agent。不用第二次登录：已经登录 Nous Portal 时云机器列表来自绑定的网关（/api/cloud/machines），网关自己给每台机器签通行证，「Sign in to Hermes Cloud」卡片不再出现；只有缺 Hermes Cloud scope 的登录会补一次同意，没装登录时才回退到桌面端自己的登录。付费 Nous Portal 计划的托盘条目也改成写明计划含 Hermes Cloud，动作按钮 &quot;Transfer your agents to Hermes Cloud&quot; 通过设置深链（section=transfer）直接跳到这个区块。e6d4245e08、cb5c091704、ed4f0e502b</p>
 <p>Hermes Mobile 托盘通知：托盘新增 &quot;Hermes Mobile app is here!&quot;，每个安装升到这个版本后只出现一次，点 Get the app 打开 https://hermesagent.com/mobile；已登录 Nous Portal 且订阅是付费计划的用户，同一处还会多一个「Move your agents to Hermes Cloud」，打开设置里的备份与转移；免费、未登录、读不到计划就只显示链接；页面由 Hermes Cloud 提供或当前后端本身就是云 agent 时不显示。TrayCard 为此多了一个可选的 secondaryAction。3337849207</p>
-<p>云端侧配套修复：复制过去的聊天保留图片、按 agent 的新名字归属、只读 agent 自己的项目与路由、undo 只删这次转移加的 agent 并保留部分结果、项目存储用私有快照打包（打包来不及就让这包失败）、Windows 媒体路径按文件移动而项目 id 保持身份、bots 由网关自己的加载器判为关闭、用子进程判 bots 并把输出按 UTF-8 读、一个 agent 失败只失败它自己、保留 undo 记录与 run id。共 16 条，代表：017254a573、9523bf429a、bc4f6b9874、5218e9ad4a、7a9584f841、e7d15110fd、464a8a10bc。</p>
+<p>云端侧配套修复：复制过去的聊天保留图片、按 agent 的新名字归属、只读 agent 自己的项目与路由、undo 只删这次转移加的 agent 并保留部分结果、项目存储用私有快照打包（打包来不及就让这包失败）、Windows 媒体路径按文件移动而项目 id 保持身份、bots 由网关自己的加载器判为关闭、用子进程判 bots 并把输出按 UTF-8 读、一个 agent 失败只失败它自己、保留 undo 记录与 run id。共 16 条，代表：017254a573、9523bf429a、e52460e64b、bc4f6b9874、5218e9ad4a、7a9584f841、e7d15110fd、464a8a10bc。</p>
 <p>桌面端更新窗口重做界面：desktop-update 的 ui.html 与 update-panel.js 重写（posix.sh 同步小改），补上加载状态。fd31fe0d30</p>
 <p>桌面端修复：聊天跟随滚动、设置页返回、存储写满、离线聊天</p>
 <p>聊天跟随最新回复改了规则：以前阅读器 hold 在任何 scrollTop 掉离底部、任何输入框长高时都会锁住「跟随最新回复」，而且只有滚回最底部才释放——浏览器夹取和滚动锚定、显示缩放的取整、回复流式输出时打字草稿都会把它锁住，之后每条回复都落在屏幕之外（#171390）。现在只有读者自己的输入才改变跟随状态：滚轮上滚、触摸滚动、按滚动条或时间线导轨、选择拖拽、焦点在 transcript 里（或不在任何输入框）时的滚动键、时间线的 Enter/Space、翻页；布局变化（输入框变高变矮、新行、resize、浏览器锚定）在跟随状态下会在下一帧重新贴底；草稿为停在底部而设的 hold 在新行到达或草稿收回时就放掉；空闲时没有 resize 的掉底（页面快捷键、恢复的偏移）仍然保持 hold，键盘和滚动条上滚继续管用。cbfc47b675、010486b4b7、e1362a37ee、b60c7b5f1b、317858d00a、f390cf168e、b1dde24c72、a0e9591e63、12639ddb45、d0f28080fc</p>
