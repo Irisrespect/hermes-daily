@@ -22,9 +22,59 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 146 期 · 71251 个提交 · 每日自动更新 ·
+<p class="meta">共 147 期 · 71730 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-22" class="day">
+      <h2>Hermes 日报 2026-12-22：OAuth 凭证健康三端通知与一键刷新、视频生成补上编辑延长和角色分镜、Claude Opus 与 Sonnet 5.6</h2>
+      <p><strong>本期覆盖 12 月 21 日 06:30 ~ 12 月 22 日 06:30 合入 main 的提交，共 479 个 commit（不含 merge），另有 10 个 merge（按 Merge 主题统计；按双亲提交数计是 12 个，raw 头部的 merge_count 记 10）。新增 21 个功能、360 个修复、12 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；21 条 feat 里 scoped 17 条、裸 feat 4 条（附件短路径、视频操作路由等）；fix 最大的一组是 fix(desktop) 124 条，其次是裸 fix 30 条、fix(auth) 24 条、fix(agent) 23 条、fix(connectors) 22 条、fix(gateway) 21 条、fix(update) 16 条、fix(computer-use) 12 条。本期没有 Revert 类提交。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端：Settings → Voice 多了 GPT-Live 模型一栏（留空按凭证决定，Nous credits 默认 gpt-live-1.2）；实时语音只念最后一个工具调用之后的回答，不念工作笔记，每个回答只念一次，Stop 变成可逆的暂停；语音输入一次只给一个输入框并支持跨窗口交接；侧栏在主回合运行且有子代理时显示子代理数量；空转时整条侧栏重绘造成的 82~140ms 卡顿被修掉。</p>
+<p>视频生成：FAL 后端支持对已有片段编辑（edit）和延长（extend），视频编辑、延长、动作迁移、角色分镜按当前配置的模型路由；Kling 的 elements 角色元素、multi_prompt 多镜头分镜、shot_type 接入；模型专属创意参数 schema 化；托管路由的参考素材限制与直连 FAL 对齐。</p>
+<p>鉴权：新增 OAuth 供应商健康监视（openai-codex / anthropic / nous），三端实时通知并支持一键刷新，刷新后在线会话原地恢复；配套 24 条 auth 修复。</p>
+<p>模型与更新：Claude Opus 5.6、Sonnet 5.6 进目录并处理 5.6 的强制思考；新增只读的状态兼容预检 hermes update --check-state-compat，在 git 更新、fork 同步、Windows ZIP 替换前拦不兼容的落盘状态。</p>
+<p>连接器与电脑操作：最后一次发送结果不确定时归类为 OUTCOME_UNKNOWN，不再带重试提示、不再让你重跑；computer-use 的 refresh 可以传 &quot;Ready&quot; 等延迟出现的控件，不用猜 sleep。</p>
+<p>桌面端：GPT-Live 模型可选、实时语音只念答案、Stop 只暂停</p>
+<p>GPT-Live 模型选择（d288c889ee）：Settings → Voice 新增 GPT-Live Model 一行，自由输入，建议值 gpt-live-1.2 / gpt-live-1.1 / gpt-live-1，写入 voice.gpt_live.model；留空时按凭证解析（live_model）——Nous credits 用 gpt-live-1.2，OpenAI key 用 gpt-live-1.1，ChatGPT 登录用它自己的模型。配套 3dc06c0b0e：OpenAI 出的 gpt-live-1.2 与 1.1 音频同价，Nous 网关已经给它定价，于是把 voice.gpt_live.model 的默认值改成不设、按凭证解析；migration 61 会把以前全量保存时被写进配置的默认 gpt-live-1.1 清掉（跟 migration 59 清 gpt-live-1 一样），用户自己选的模型仍然生效。</p>
+<p>实时语音只念回答（fa975f87c3，#152345）：live voice 的回复选择器（voiceReplyReaders.pendingLiveAnswer）改为 answerOnly，只取本回合最后一个工具调用之后的文本，工具调用之前写的工作笔记不再被念出来；有工具调用的回合在所有工具返回后开始流式交付，且要攒够两个完整句子（最后一句算完成）才念，没工具的回合照旧。说过的文本和存储行之间在工具调用或新行处用段落断点衔接，重读时不会把已念的句子重新拆开。</p>
+<p>每个完成回答只念一次、Stop 只暂停（2da8a5c466，#151405）：每次交给 live voice 都有 id 和一条 LiveHandOffs 记录（handed → heard / unheard → 重试一次 → heard / 放弃），没开始念的会按顺序再交一次；桌面端 Stop 变成可逆——暂停期间投递停住、排队语音丢弃、不重试也不列进「没听到」，下一次语音请求或通话结束才丢掉这条回答；重复的语音请求用 sameRequest 判定，不再依赖回合是否在跑（#173904）。</p>
+<p>口述请求跟随 busy_input_mode（e961838aeb，#142410）：以前桌面端实时语音（GPT-Live、Gemini Live、Grok、ElevenLabs）每来一个口述请求都硬打断正在跑的回合，正在执行的工具调用会被杀掉；现在 steer 并进正在跑的语音回合，queue 不打断当前回合并等自己的 admission 开始，拒绝或没被接纳的请求会退出等待，说话取消只中断语音自己的回合。</p>
+<p>麦克风归属与跨窗口交接（776428d9bb、d63081a420）：语音输入同一时刻只给一个输入框；开在独立窗口里的聊天以前会两边各自成回合，现在通过 BroadcastChannel 交接（跟 session-sync 同款），窗口在通话中被关掉会在 pagehide 释放。配套 b2fdfadae6（最后一次点麦克风的窗口拿到麦克风）、e0f18a9a45（语音交接时退掉待开的麦克风）。</p>
+<p>侧栏与目标编辑器（e522ab4fe8、35e77a5135 等 20 余条）：主回合还在跑但有活的子代理时，行上显示子代理数量而不是「Working」，单独的「Background job」行标签去掉。目标（goal）编辑器在聊天压缩和断线重连期间保持打开、草稿不丢，Save 之前先对同一个 goal round 做一次新鲜读，面板按 pop-out 的 owner 路由（aa9101cab6、d3d57e12d3、6d5a0639f7、087c03d264、9a0f013c51 等）。</p>
+<p>桌面端性能（b938355219，#174195）：轮询返回相同行时 $profiles / $profilesByConnection / 未完成删除列表保持引用稳定，消掉空转 82~140ms 的卡顿；$cronJobs 对相同的 cron 轮询保持同一引用；滚动改用 CSS 控制淡入，不再重渲 ChatBar 和状态栈，ChatBar 用稳定的连接状态做 memo；抽出一个 memo 的 PortalCyclingPlaceholder 叶子节点，9.6 秒轮换不再重渲 108 个 fiber 的卡片；磁盘插件兜底轮询改成 30 秒且只在聚焦时跑，roster 发布兜底 30 秒，聚焦/可见性引起的轮询突发合并成 5 秒一次。</p>
+<p>托盘里的 Hermes Mobile 卡片（7945d567cc，#174257）：二维码单独占一个 140px 白色方块（116px 的码加 12px 静区），浅色卡片上加 1px ink-8 描边；标题改成「Hermes on your phone」，说明文字写成「Scan with your phone camera to get the app for iOS or Android.」，旁边的重复说明行删掉；按钮从主色蓝降为托盘的次级样式。</p>
+<p>其他桌面端修复：Windows 盘符 URL 在原生预览里保留（b46cc4f19f）、内联预览的 home 相对工作区根会和解析后的路径一起检查（ef6b316dee、ad678cb481）、预览卡片判定不再采样文件内容（6fa8962660）、Library 里打开图片只读选中的那一张（dab9531335）、网络共享探测和缩略图延后到打开时（825e9f0d52、345be03f9d）、子代理 popover 标题截断并跟随改名（0eb272102e、7c63d6556b）、SSH 重试暂停时长可见（a7036ce554）、空转时不再闪 Retry（7dd0532868）。</p>
+<p>视频生成：编辑、延长、动作迁移、角色分镜</p>
+<p>片段的编辑与延长（547c0114ef）：plugins/video_gen/fal/video_ops.py 给已经托管这些端点的 FAL 家族加 edit / extend，用 model_options.operation 选择，并带上各端点自己的选项和参考素材列表（都按 fal 线上 queue OpenAPI 核对）：grok-imagine-1.5 / grok-imagine 走 edit 和 extend-video，minimax-h3-max / -turbo 延长视频（参考音频最多 3 个），flux-3 有 edit-video / extend-video，kling-o3 用 video-to-video/edit（参考图最多 4 张），wan-2.7 edit-video 带一张参考图，gemini-omni-flash 用 v1.1/edit，happy-horse 的 video-edit（参考图最多 5 张），happy-wan 系列的 edit-video 与 extend-video，ltx-2.3 的 22b video-to-video / extend-video、ltx-2.3-fast 的 retake-video / extend-video，pixverse-v6 的 v6/extend，veo3.1 的 extend-video 和 luma-ray-3.2 的 video-to-video。起因是 issue #149303：video_url 以前只到 Grok 的编辑。</p>
+<p>接进工具（5fff7beffe）：视频编辑、延长、动作迁移和角色分镜都按当前配置的模型路由，model_options 一句话一行的描述里按操作列出各自认的参数，prompt 留空可以给 multi_prompt 分镜用。</p>
+<p>Kling 角色元素与多镜头分镜（8fc257b652）：plugins/video_gen/fal/kling.py 按家族/端点支持 elements、multi_prompt、shot_type（Kling 3.0 Standard/Pro/4K/Turbo 与 O3，含 reference-to-video），任何组合在读取素材前先校验，model_options 有 JSON schema，element 的媒体是 reference_image_urls / reference_video_urls 的 0 基索引，超限在上传第一个文件前就拦下。</p>
+<p>模型专属创意控件与任务类型（1c78245dff、857f229360、37f796cce8）：每个家族/模态的简洁创意 model_options 有 schema 支撑；工具面按本次调用要跑的操作展开，`operation` 不能当 video_generate 参数传（改 clip 用 video_url，改任务类型用 model_options.task）；传了当前模型不认的参数会被拒绝并列出它认哪些。Seedance 2.5 支持 model_options.task 的 editing / extension，FLUX 3 支持定时关键帧。</p>
+<p>托管路由与直连 FAL 对齐（674e33df46、0ca24cda9a）：托管网关去掉参考素材的额外上限后，各家族参考图/参考视频数量、Seedance 2.5 的 seed 与 480p~4k 都跟直连一致，Seedance 2.0 base 保持只能直连（fal 没给它定价）；参考音频不再强制本地 PCM WAV、不再要求显式时长，MP3 与远程 URL 都能发，capabilities 里去掉 reference_audio_requires_pcm_wav。配套 6 条 FAL 修复：目录行按 fal 线上 schema 纠正（0e2111f512）、保留片段选项语义并拒绝冲突的编辑设置（47d7a4bf73）、不支持的参考时长直接拒绝而不是去买更长的片段（0b3bfa6dc8）、保留片段音频选择并披露操作默认值（1787c07dd1）、角色视图在缩放前预留空间（e3498dc77c）、按有效时长校验视频设置（9270217777）。</p>
+<p>OAuth 鉴权健康：三端通知与一键刷新</p>
+<p>健康监视（7c55a190cd）：新增 hermes_cli/provider_auth_health.py，单一口径判定 openai-codex、anthropic、nous 三家的 OAuth 授权状态，输出冻结的 ProviderAuthHealth（status 为 healthy / refreshing / stale / absent；stale 原因分 refresh_rejected、expired_no_refresh、api_rejected_401、external_removed、missing_tokens）。provider_auth_monitor.py 是唯一的状态持有者：每 2 秒轮询、每 120 秒主动保活检查、看凭证文件 mtime、401 钩子，状态真的变了才经 gateway 广播 provider.auth.changed。</p>
+<p>三端呈现：桌面端 store/provider-auth-health.ts 把 stale 的供应商投到顶部 NotificationStack（Sign in 按钮 + Refresh 一键刷新），后台时发系统通知；CLI 用 provider_auth_notice.py 打通知条并支持会话级忽略；TUI 在 gateway.ready 时补水状态并监听事件；gateway 暴露 provider.auth.status 与 provider.auth.refresh 两个方法，刷新走各供应商原本加锁的刷新路径（单次 refresh token 跨进程安全），成功后热替换在线会话里绑定该供应商的客户端，会话原地恢复（_hot_swap_live_sessions）。</p>
+<p>配套 auth 修复 24 条：手动刷新按 (home, provider) 用 verify_lock 串行化（0064bf6e9d）；xAI OAuth 刷新在锁内校验 expected_access_token（709d2504ef、9805d43773）；Codex / Anthropic 的刷新传输错误归类成 probe_unreachable（de0ca0b911）；轮换的 Hermes PKCE token 经池锁持久化、单快照路由 fail-closed、authority 热切换（9edde4fbb0）；以及 Greptile / Bear 评审提出的多轮修正（31ee653729、2332a50309、d24338d2e4、05f54643ce 等）。</p>
+<p>模型：Claude Opus 5.6 与 Sonnet 5.6</p>
+<p>f586bcb245：OpenRouter 目录里 anthropic/claude-opus-5.5 与 claude-sonnet-5.5 按「每条线最新版本」规则换成 5.6（旧的 slug 手输仍可调）；Anthropic 原生 provider 加 claude-opus-5-6 / claude-sonnet-5-6（5.5 保留）；把 5.6 的连字符与点号 id 加进 _MANDATORY_THINKING_CLAUDE_SUBSTRINGS——关思考时直接省略 thinking 参数，而不是发 disabled / between_tools（这两个在 5.6 上都会 400）；补 Anthropic 与 Bedrock 定价快照（Opus 5.6 $4/$20，缓存读 $0.20、缓存写 $5；Sonnet 5.6 $2/$10，缓存读 $0.10、缓存写 $2.50；1 小时缓存 2 倍），模型目录 JSON 重新生成。</p>
+<p>更新：只读的状态兼容预检</p>
+<p>52640ec0e9（HACORE-893）：新增 hermes_cli/update_state_compat.py，在 git 更新、fork 上游同步、Windows ZIP 替换之前检查所有兄弟 profile 的落盘状态与目标版本是否兼容。做法是通过 StoreAdmin.state_compat_facts 只读打开每个 profile 的 store，并用 ast.parse 静态解析目标代码的 STATE_FEATURES 与 SCHEMA_VERSION（不执行目标代码）；读取不了、软链接/非文件、部分克隆缺 blob、git 出错或 AST 有歧义一律 fail-closed。新命令 `hermes update --check-state-compat`：退出码 0 兼容、4 受阻或无法判定并输出 JSON 报告。闸门加在 _refuse_before_commit_point（跨分支切换和 pull 固定解析出的目标 SHA）、fork 同步与 ZIP 替换前。配套 015b9aa2b0 把只读的 state_compat_facts 和 release_for 抽到 session_rules.state_compat，让运行期与预检共用同一个版本字符串。</p>
+<p>配套 16 条 update 修复：保留兼容的 detached HEAD（b1e3fce081、60e3cb2629、0ea0b32057）、合并前检查合并策略配置（54857b0d9f）、本地 HEAD 校验（f4dcf9e970）、--check-state-compat 时跳过启动完成逻辑（df2f9275d5）、POSIX 上暂停前的 PID 守卫与隔离重启债务（d3aab3996d、a0ae87d81f、69122288da、d329f5795f）、严格 profile 扫描读不到就 fail-closed（7e796394e9）。</p>
+<p>连接器：发送结果未知时不再重发</p>
+<p>66cf3f959f 与 f2fbcc109b（共 22 条 fix(connectors)）：一次调用的最后一次发送如果状态码不是 4xx 但响应体丢了、传输失败但可能已经连上、或 2xx 的 body 解析不出来 / 找不到这条调用的结果，就记成 CallTrace.final_unresolved，统一由 merge.settle_uncertain → errors.uncertain_outcome 判成 OUTCOME_UNKNOWN：错误里只留普通 code，hint、details 和重试标记全部丢掉，连接失败仍保留修复指引（link 或 card、连接器、账号）但提示里不再请你重跑。这样一条可能已经执行的消息不会被重复发送。</p>
+<p>账户绑定与密钥（5c4f375093、750c4daf92）：审批卡上写过账号，卡片等待期间账号被重连、改名、删除或换成别的账号，已批准调用的分发就直接拒绝；MCP 的静态密钥轮换走 authorize——env / headers 里引用 ${VAR} 的密钥可以在授权卡里重填，探活通过后写进 .env（0600）再重连，config.yaml 一字不改；纯 HTTP 且无认证的 MCP 服务器回 401 直接归类成认证失败、停成 needs_auth，不再重试三次加 SSE 回退；mcp-remote 经包路径或内联 shell 脚本都会被拒绝。</p>
+<p>Computer Use：等延迟出现的控件</p>
+<p>2345e09dbd：程序里可以对当前窗口 yield refresh(&quot;Ready&quot;)，用已装驱动的有界状态校验等控件出现，醒来后在新鲜的控件行上再核对一次确切标签，控件缺失或没确认就让程序带着已交付的片段停下；普通 refresh() 仍然立即返回（相关 #127158；这条路径用的是 live notebook，没有另加单独的动作）。配套 12 条修复：控件截图后移动了，前景点击直接拒绝并要求重新截图，而不是按坐标重试（b833b1e7b6、bb8890d1ba）；标签歧义、读到一半的控件不做推断。</p>
+<p>附件短路径</p>
+<p>9245d67c81：模型请求里的附件路径改成三词短绝对路径——在挂载的文档缓存里发布一个经过冲突检查的硬链接，文件退役时删除；原 digest 路径继续用于准入、历史记录与图片重放。配套修复：保留被引用的图片引用并在视觉工具之间去重短路径（471c45fede）、用短路径加原始字节校验恢复出的附件（8c83d63278）、重放时短名的原生视频/音频引用保持可用（0de077dab0）、附件提示按回合配对（ca716b3995）、部分重放时跳过的图片槽位保持对齐（75e2adfbb4）。</p>
+<p>网关、插件与本地模型</p>
+<p>控制 socket 加 portal 状态字段和 drain 动词（5f48287dcb）；可选开启的隔离 Linux Webapp 接受器（ed21a7eebc）：webapp.isolate_listener 默认 false、仅 Linux、固定 127.0.0.1 端口，独立子进程只跑 accept 循环（不带 Hermes 导入、不读 profile 状态、不解析 HTTP），通过 SOCK_SEQPACKET 把 fd 交给主进程，配 hermes gateway restart --listener-only；官方插件重新固定版本（re-pin）在激活状态下跳过扩容与依赖确认（853b75cf58）；插件可以观测模型 HTTP 响应元数据（d87e81e459）。</p>
+<p>本地模型 9 条修复（f7cf09eeca 等）：桌面端不再自带 llama.cpp 时，已选好的模型和 GGUF 还在但引擎没了——界面显示 Install runtime 而不是推荐换模型；显式安装只补缺失的引擎、在启用状态下恢复，最终启动与 stop、激活跨进程串行化，恢复期间按的 stop 说了算。</p>
+<p>性能 12 条</p>
+<p>桌面端空转重绘（b938355219）；连接器缓存 gateway skills 与原生 schema、池化 gateway 与存储 HTTP（d9b6dbdd0f，#174101）；网关文本准入与回合准备跟后台 I/O 隔离（a79b6f6c8f），回合开始时的读不再等其它会话的写（ef7cd49f06，sessions.list_row 不再触发 usage flush）；CLI spinner 立刻显示第一批流式文字（1b33437f29）、chat 启动构建客户端 env 不再导入工具栈，省 0.3~0.8 秒（0bb2031bb0）；插件钩住模型客户端时才导入 httpx，冷启动省约 120ms（52c5c0299d）；scripts/check 与 ty 只判 diff 能影响的范围，单文件改动不再付 100 CPU 秒（4a34742dd1）；pm 按 lockfile 共享测试环境（0372343d3e）；本地测试默认最多 8 个 worker（56f3291eb2）；computer-use bind 复用窗口列表（fa9fe5fd18）；桌面端打包复用已验证的 receipt（a1b233039a）。</p>
+<p>其他</p>
+<p>MCP 记录的 HTTP 拒绝正文先脱敏再截断，避免密钥被切成半截漏出来（244f340807）；Windows Store 搜索改用跟外部 shell 同一个 ripgrep（018b3328e4）、Store 里的 ripgrep 副本损坏会修复（86cf4dbd2f）；TUI 里排队的语音信封各自成一个回合（2d15af1200）。</p>
+    </section>
+    
     <section id="2026-12-21" class="day">
       <h2>Hermes 日报 2026-12-21：审批按工具设 allow/ask/deny 与预批准模式、桌面端通知托盘重做、电脑操作搬进普通聊天</h2>
       <p><strong>本期覆盖 12 月 20 日 06:30 ~ 12 月 21 日 06:30 合入 main 的提交，共 215 个 commit（不含 merge），另有 0 个 merge。新增 27 个功能、137 个修复、12 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；27 条 feat 里有 1 条是插件目录新增（card-relay 0.1.0），产品功能 26 条；fix 最大的一组是 fix(desktop) 40 条，其次是裸 fix 31 条、fix(computer-use) 21 条、fix(approval) 11 条、fix(evals) 11 条。</strong></p>
