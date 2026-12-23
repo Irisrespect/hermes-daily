@@ -22,9 +22,64 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 148 期 · 72477 个提交 · 每日自动更新 ·
+<p class="meta">共 149 期 · 73280 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-24" class="day">
+      <h2>Hermes 日报 2026-12-24：桌面端 Hermes Light 连远程网关与内置 Git、技能吊销名单落地、插件 SDK 扩张</h2>
+      <p><strong>本期覆盖 12 月 23 日 06:30 ~ 12 月 24 日 06:30 合入 main 的提交，共 803 个 commit（不含 merge），另有 13 个 merge（raw 头部 merge_count）。新增 25 个功能、451 个修复、13 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；25 条 feat 全部带 scope，451 条 fix 里 scoped 400 条、裸 fix 51 条，13 条 perf 全部带 scope。本期没有 revert 类提交。fix 最大的一组是 fix(desktop) 100 条（另有 3 条 fix(desktop,gateway)），其次是 fix(cron) 48 条、fix(skills) 41 条、fix(gateway) 23 条、fix(agent) 16 条、fix(sdk) 14 条、fix(memory) 14 条、fix(auth) 14 条、fix(tools) 13 条、fix(computer-use) 11 条。窗口里的提交日期分布是 12-22 295 条、12-23 435 条、12-24 14 条，另有 12-08 ~ 12-21 的 59 条（晚合入，口径正常，主要是 cron 卡片和 Hermes Light 两批工作）。每个引用都来自这一期的 raw 数据。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端：Hermes Light 是远程专用客户端，这期补上不需要本地运行时直连远程网关的路径；Windows 版把 Git（含 Git Bash）内置进构建、用时解包并校验哈希，cua-driver 仍是在设置里按需下载、可移除；Webapp 标签页开始显示当前 agent 的头像，标题读成「聊天 – agent（机器）」。</p>
+<p>桌面端修复（103 条）：后台结果只显示一次、agent 已读过的结果不再复述；peer 客户端的消息和截图在打开的会话里实时显示；replay-gap 不再整条谱系 dump、短暂 attach 不进活锁；后台聊天的页面开关不抢前台的 Browser 和侧栏；滚动帧共享与 item index 增量读。</p>
+<p>技能安全：吊销名单落地，按来源仓库或内容哈希匹配而不是名字，安装、更新、加载三处都拒绝，已装的命中项留在磁盘但不再加载；名单追加 277 个仓库随目录订阅发布，客户端免更新就能拿到；Hermes 不再搜索不审核内容的 skills.sh 和 ClawHub。</p>
+<p>插件 SDK：10 个 feat，插件不用 import 核心就能读会话、cron 和回合事实；成本明细与模型事实进 SDK；终端插件有自己的 argv 前缀 shell 和完整 sandbox 生命周期；老 register(ctx) 插件补齐 parity。</p>
+<p>性能：打开长聊天不再读整个 tip、prompt 时间轴只读 prompt 消息、resume 从显示索引数归档行；找 400 个技能时 patch 从 230 毫秒降到 143 毫秒；没有配置文件时的默认值只建一次。</p>
+<p>桌面端：Hermes Light 连远程网关，Windows 内置 Git</p>
+<p>Hermes Light 直连远程网关（72c676567a）：Light 是桌面端的远程专用变体（product-identity.cjs 里由 HERMES_DESKTOP_VARIANT=light 决定构建身份），以前它缺一条不依赖本地运行时就能连上远程网关的路。现在用同一个 Light 构建就能做 Portal 和自托管两种接入：聊天恢复只走远程，可选的设备访问绑定到选中的机器和 profile，Windows 的原生命令 helper 进了原生构建缓存。</p>
+<p>Portal / 自托管引导（72e68cd621）：Portal 作为第一选择，但不登录也能填一个网关地址或者直接下载完整版桌面端；账号切换和登出分开处理，团队筛选时保留用户显式选中的 agent。</p>
+<p>Windows 版 Light 内置 Git（878e7b3a30）：Windows 自己没有 shell 也没有 Git，Light 以前要先下载 57 MB 才能让 agent 在 Windows 上跑命令，私有或未收录的插件在没 Git 时根本读不了。现在 Windows 构建里带着 PM 锁定的那个 Git 版本（light-tools.ts 的 GIT_FILES 就是 bin/bash.exe 和 cmd/git.exe，所以 Git Bash 也一起内置了），打包时仍是压缩状态（解压后 374 MB），因为 Windows 不允许别的程序去启动打包目录里的可执行文件；Light 在用户打开设备访问、或者某个插件没有 Git 就读不了的时候，把它解压到用户自己的目录，解之前先校验哈希。cua-driver 仍然是下载。设置里还能单独移除某一个工具（以前 Remove 按钮要等两个都装好才出现）。</p>
+<p>按需下载（c6d43508d1，后被 878e7b3a30 部分取代）：合并时 Light 两个都不带，所以对面那台机器上没有 Git 就开不了命令、任意一台机器上没有 cua-driver 就用不了 app 界面。设备访问打开之后，设置里会列出缺的东西和它的体积，Light 下载 PM 锁定的版本、校验哈希，装完还能删掉；装工具本身不授予访问权限。按先后顺序看，878e7b3a30 之后 Windows 版的 Git（含 Git Bash）已经随构建内置，只剩 cua-driver 需要下载。</p>
+<p>Webapp 标签页的身份（015b0f7d65，#174897）：以前开多个 agent 时所有 Webapp 标签页都戴同一个 Hermes 图标。现在 favicon 画当前在屏聊天的那个 agent 的头像（沿用聊天里 agent 徽章的规则，只在第二个 agent 存在时生效），后台提醒徽章会还原它当初覆盖掉的那个图标，而不是图标第一次的样子；标签标题读成「聊天 – agent（机器）」，大多数人从不改默认 agent 的名字，「Hermes」一个词区分不开标签，而 Hermes Cloud 上的机器名是 Portal 里设的那个，没有真名的机器（本机、IP）就不写。未命名的新聊天也写 agent，命名的 profile 显示显示名而不是 id。</p>
+<p>桌面端 103 条修复：后台结果只显示一次，页面不串台</p>
+<p>后台结果只显示一次（c1fd8fa5a7，#169529）：一个正在跑的回合可以在 watcher 把退出排进队列之后就读到那个进程的结果，那条排队的结果接着又自己起一个回合，或者挂到下一条消息上，把同样的内容重复一遍。网关现在在认领之前就把它撤回（它报告的每个进程都被读过一次之后）。桌面端以前只从历史里知道有这张卡片，所以回合跑的时候回答被合并进上一条，完全相同的回复会消失、更早的回答被折进新工作里；现在在 message.start 就画卡片，并把它当作一个回合的开始。子代理结果和混合批次网关没法逐条核对，就让模型跟它上一条回答比一下，没有新东西就不出声，那条沉默的行不进聊天。</p>
+<p>peer 客户端的消息和截图实时显示（bbf8648fa9，#174370）：打开的会话以前看不到 peer 客户端发来的用户消息和截图，要刷新才出现。现在这些消息和截图实时落在屏幕上，另外处理了排队的 drain、技能投影、/btw 之后的 regenerate、tui_gateway 合成 prompt 不外泄、以及若干 submission_id 对齐的问题。</p>
+<p>replay-gap 不再整条谱系 dump（7cc97ea735，#174420）：桌面对齐时一旦出现 replay gap，会把整条谱系一次性 dump 出来，短暂 attach 也会进活锁。这版加了 completion fence（在 session.resume 之前就开窗，防止在途的 message.complete 或 idle 把 running:true 的快照当成还在跑）、把 tool.start / status.update 移到 transcript watermark、tile REST 重试、把失败的 tile gap 跨 Retry 持久化、按 execution_generation 做栅栏，并把 overlap 遍历拆到独立文件里有界地走。</p>
+<p>后台聊天的页面不串台（462fb4ef49，同族约 10 条）：不在前台的聊天开、重开、关页面，以前走的是和用户自己点开一样的那条路——任何 tab 写入都会让选中的 Browser 重新露面（旁边的 Files 失去前台）、重开后台聊天自己的固定页会展开侧栏并把它选在用户正在读的页面之上、URL 会开到最新的 Browser 而不是它上一次在前台的那个（读和操作都按前台那个算）、desktop_preview close 还能关掉另一个聊天固定的页面。现在一条 agentReach 规则同时决定开和关，后台的开关走改名字用的那条静默更新，用户自己的点击永远不算后台。同族还有：页面被取消固定或聊天关闭后不再操作它、重启后从没加载过的固定页会启动、每个被驱动的页面有自己的指针而不动用户的键盘、后台聊天页面先起再显示、换了前台标签就让前台的动。</p>
+<p>桌面端性能两条：线程视口共用一个读/写滚动帧（fdb7de78ff，#175444）——每帧只有一个 requestAnimationFrame，所有订阅者的几何读取排在所有写入之前，固定提示的裁切拆成读计划和写计划，滚动到底的箭头固定成一个元素实例避免扫滚时反复重渲染图标子树；item index 改单飞加增量读 transcript（a48108b56a，HADESK-1156，#174721）——长聊天只读尾巴，live 项清掉了游标就标 needsFullRead，下次刷新走干净的全量读。</p>
+<p>技能安全：吊销名单落地，不再搜 skills.sh 和 ClawHub</p>
+<p>吊销名单（e3725fcb75）：一个技能被查到是恶意的，可以下架，但已经装了的人那边什么都不会发生。这版加了一份人工复核过的名单，按来源仓库或者内容哈希匹配，绝不按名字——所以同名重发或者换个仓库都没用。安装和更新在任何入口遇到匹配都拒绝；已经在磁盘上的命中项不删，但不再加载，新会话会说明为什么、该怎么办、怎么删。内置名单和上一次保存的在线副本都生效，所以离线或者拉到一个坏清单，都清不掉已知的条目。种子是 12 月那波活动里我们索引上列过的 72 个仓库。</p>
+<p>名单补充（277133addb）：再加 277 个仓库，是 JFrog 读了它们的文件、确认带 loader 的那批，以及 OrbitWalrusWeb8/agent-skills-kit（来自它 12 月 23 日的更新）。</p>
+<p>名单随目录订阅发布（8885dca880）：已安装的客户端会去拉这份名单，所以一条新条目不用等客户端更新就能到用户手里；feed 的门禁拒绝空名单或者客户端会跳过的条目，改名单的 PR 会单独跑一遍校验。</p>
+<p>不再搜两个不审核的注册表（2ab4eebbda、e8a7bb0800）：skills.sh 和 ClawHub 都不审核它们收录的技能。只把这两个从已发布的索引里去掉还不够——客户端在索引没有命中、索引不可用、或者用户用 --source 点名的时候还会实时去问。现在一张表决定 CLI、TUI 网关、dashboard 和 connectors 工具的共同行为：parallel_search_sources 永远不选这两个；用 --source 点名会打印怎么用完整标识安装（CLI 退出码 0、--json 返回 []、dashboard API 回 400）；短名（不管是漏了斜杠还是多了）不再通过适配器自己的查找摸到它们；明确写了来源的标识也不会再去它没写的那个注册表。不带来源前缀的标识照旧查，包括 github/&lt;repo&gt;/&lt;skill&gt; 和 lobehub/&lt;repo&gt;/&lt;skill&gt;。这一条是有意回退 #112503 对这两个注册表的处理，LobeHub 和已知端点仍然会在索引未命中时被问到。装过的副本、按完整标识安装、check/update/audit 和快照导入都不变（b691eb7bfd 另外把「从一个索引行用短名装未搜索注册表的技能」这条路也封了）。</p>
+<p>吊销的配套修复：吊销原因出现在预览、更新检查和本地会话里（4af3c8e799）——更新时只是文件被列出来就被拒，不会说已安装的版本被判定为有问题；本地会话对吊销的命令或快捷别名给提示；connectors 工具把条目的警告带下去。吊销通过拥有该技能的 hub lock 生效（40d097318a）：通过 skills.external_dirs、共享子目录或者链接装的技能，以前只拿读取方 profile 的 lock 去查，所以照样加载；现在一次查找能从技能的实际目录、解析后的目录和解析后的文件找到拥有它的那个 lock，加载、列表、prompt、斜杠命令、会话警告和后台刷新全走这一条，移除提示还会点名是哪个 profile 的 lock。同一族按 subject 数：fix(skills) 41 条里吊销与两个注册表相关的 16 条，fix(dashboard) 6 条里 2 条。举几条：按路径定位吊销行（de4c2aa8c3，避免同名行互相当目标）、按文件夹身份比对已安装的副本（03d9beb17b）、URL 百分号编码大小写归一（39dc07d38d）、dashboard 的吊销提示不再被裁掉（3b690f7608）、CLI 选择器里吊销项只作为提示出现（82973fc3d0）、环境隐藏的吊销项仍留在配置列表里（d9e26f3824）。</p>
+<p>插件 SDK：10 个 feat，插件不用 import 核心</p>
+<p>读会话、cron 和回合事实（fe933998a3）：以前列会话、排跟进任务、压掉重复提醒的插件，必须直接 import persistence、cron 和 gateway 模块。现在 SessionReader 多了 get、lineage、last_messages、列表过滤和预览、transcript 的偏移和视图，SessionInfo 和 SessionMessage 带上这些调用方需要的计数、父会话和行 ID；CronService 多了 get、ensure_named、preview_next_run、delivery_platforms、agent_scheduling_allowed，create 收 paused、paused_reason、timezone 和 enabled_toolsets，job 仍然只限插件自己建的那些；SessionService 回答 source、platform、fork_origin、turn_origin、turn_client、viewers、in_delegated_child、kanban_task_id；PluginInventory 列 profile 的平台和插件而不 import 延迟适配器。</p>
+<p>成本与模型事实（20cd4e60eb）：UsageCost 带按 token 类型拆的明细，在 Hermes 定价的地方算出来，usage_cost hook 也可以返回一份；ModelFacts 加 normalize_provider 和 service_tier，ReasoningEffort 列出核心接受的所有档位（包括 ultra 和 persistent）；ModelServices.cli_prefix 给出服务方 profile 的命令前缀；hermes_sdk.models 懒导出 PKCE 登录、AuthError、effort、retry、错误体、TLS 和目录 helper，hermes_sdk.gemini 导出 Gemini 的 helper。in-process 和 plugins.isolation: host 两种模式回答一致。</p>
+<p>终端插件（2cbabc304a）：ShellBackend 让插件用自己本地的命令（比如容器的 exec）跑 Bash，两种隔离模式都行；HostSandbox 可以拒绝后台启动，它的命令在它关闭前结束，它隐藏的目录不再变成 shell 的起点；EnvironmentConnectionError 把重试提示带过插件宿主；hermes_sdk.terminal 导出它、scratch 变量、默认 sandbox 镜像和 sanitize_task_id_for_path。</p>
+<p>老插件的 parity（41beb06fa6）：还在用 register(ctx) 的插件依赖了一批 SDK 没有的宿主特性，这次补齐：CLI 的单字母选项、prompt_model 里的价格和成本检查（provider=）、带描述的可搜索 choose()、redact_value()（JSON 值）和 proxy_error()（失败请求）且总是脱敏、services 里的 legacy_data_dir、curated_memory()、events.emit()、policy.protected_paths()、policy.connected_platforms()、hermes serve 和 hermes dashboard 下 process_role 报 serve、ToolCall.conversation_id 和 user_task、TurnEnded.conversation_id、Plugin.tool(default_platforms=)、prompt section renderer 的服务、终端 post_setup 用的 CliUI、providers.interrupted()、is_default_soul()；OAuth sign_in() 接受 loopback 重定向地址（含 https）和声明域的子集，status 报告 scopes、refreshable 和 revoked_reason。每个新参数都是可选的。</p>
+<p>其余 SDK 功能：46e9187051 放宽插件配置、密钥和后端服务；56286b8856 让 dashboard 路由拿到自己插件的服务；839f2180a7 给平台插件设置、环境变量名和投递钩子；1ad06727af 补齐平台声明、访问检查和投递契约；de7b382d94 给插件的 CLI 命令调用方的终端；2cbabc304a 之外的终端部分。这一批另有 14 条 fix(sdk)。</p>
+<p>性能：长聊天不用读整个 tip，找技能只解析可能匹配的头</p>
+<p>会话读取三条（2337470d1d、5088d8389f、1022db4d70）：打开一个长聊天时不再把它整个 tip 读一遍，新增 lineage_tail 的稀有行查询，todo 和 uid 投影跟着配合；prompt 时间轴只读 prompt 那一类消息，不读整个聊天；resume 需要数的归档行数从显示索引里数，不再扫表。</p>
+<p>找技能（3c3d6df302）：一次 skill_manage 调用会反复解析它的目标，而每次查找都要对它走过的每个技能的 frontmatter 做 YAML 解析。现在先比目录名，显示名的兜底（skill_view 也一样）只解析文本上可能拼出目标名字的那些头。实测 400 个技能、热进程：patch 230 → 143 毫秒，create 加一个引用文件 1011 → 334 毫秒，建索引后第一次 skill_view 87 → 34 毫秒。查找之间不留状态，所以编辑、改名和切 profile 仍然看得见。</p>
+<p>配置与包扫描：既没有 config.yaml 也没有托管配置的 home 以前每次 load_config / load_config_readonly 都要重建 DEFAULT_CONFIG（deepcopy、规范化、环境变量展开、托管 overlay），现在把这种状态签成全零（15ed437d41），默认值只建一次，之后创建任一个文件仍会让这条缓存失效；只读读取会拿到一份私有副本，免得一个调用改了返回值影响别人。perf(pm)（ca1b68c94b）让每次扫描每个发行版的 metadata 只解析一次；同一批的 fix(pm) 把缓存的包版本绑到抓取那一刻的目录列表（107b63030f）、读不了 metadata 的扫描不保留（8acc8d9287）、原地重写后重新扫（1b4c6c23cf）。</p>
+<p>压缩与排队：网关在 fenced in-place hygiene 期间让装得下的回合继续走（a89554e1b7）；agent 在匹配已准备好的压缩运行时把前台等待推后（b08c865f8e）；这一族还有压缩等待、prepared compaction 的 8 条 fix(compression) 和 6 条 fix(compress)。</p>
+<p>peer 传文件、cron 按层级批准</p>
+<p>peer 传文件（2bb40aec73，随后 04b759da6e 收窄）：一次 peer pass 可以带文件进出一个 agent 的工作区，新增 hermes_cli/web_routers/peer_files.py 并同步了 webapp-auth 的文档。合入时带的是工作区和技能两块，同一天晚些时候的 04b759da6e（refactor(peer): the files pass carries workspace files only, never skills）把技能那部分整个删掉——去掉 _write_skill 和 skills/&lt;skill&gt;/&lt;path&gt; 的写入路径，文档里「装技能等于能在 agent 上跑代码」那段也改了。窗口内的最终状态是只带工作区文件、技能不再通过 peer pass 部署。配套两条修复：路径里点名的 profile 绑定要生效、开着的数据库不碰（407c6e8170），磁盘拒绝写时回 409 而不是 500（be7c17d0e0，合入时点早于 04b759da6e）。</p>
+<p>cron 按能力层级批准（a6f629b976）：用户这一轮自己要的、且只会发消息给人的 job，走 guardian review 之后存下来，给一行确认加上 /cron remove &lt;id&gt;；其它结论都出卡片。模型提出的一批 job 一轮共享一张卡片，带每条的 include 列表（配套 cli/tui 的 ba85ea8edd、desktop 的 bf166fcc32、gateway 的 a04f22eae9）。能对外动手的 job 每次都单独一张卡，任何授权都盖不住它。层级由存下来的 job（投递方式、脚本、工具集）和这一轮用户自己说的话算出来。没人要的建议遵守保存它的那个 profile 的 cron.proactive（464cfd00d3）：add_suggestion 在写之前读要写入的那个 profile 的策略，关掉就跳过未被请求的建议，既不是 on 也不是 off 的值算不可用、什么都不提供；/suggestions catalog 是用户自己要的，不受影响。</p>
+<p>窗口里还有 48 条 fix(cron)：卡片答案迟到（d293ab142f）、批准过的编辑一次写完（4ce1bc2ed1）、已关掉的工具不进模型建议出来的 job（dbf27dcdca）、每个回答过的 job 卡片重查它运行的目录（831a0039a6）、第二轮输入在卡片结算前交还而不是丢掉（1c2c13bda9）、任务结束的卡片说清存了什么漏了什么（ea448a666a）等；桌面端 Routines 把外部调度器起的 job 归到 External scheduler 而不是 Scheduled（74a55cbbb6）。</p>
+<p>computer-use 11 条修复</p>
+<p>截图的三个时序问题：截图去重只在一个帧真的被模型收到之后才算「看过」（5bb5d04e01）——以前只要送去就算，被请求级图片剥离砍掉之后模型再也没见过它；请求级剥图之后重新发一次截图（e4cb210f8d）；重连之后后续截图仍然落在输入窗口上（ac37528122）。另外还有一些：控件只列一次、不再为早先的截图作保（203017038e），被放弃的截图不算投递过（8889448ad9），拖拽审批点名真正发出去的那个拖拽（7b95785b8f），vision 提供商报错不再当屏幕描述显示（2badf6c15f），不确定的输入结果在重连也失败时保留（ad04cff38e）。</p>
+<p>其他值得知道的</p>
+<ul>
+<li>memory 14 条：批量写入溢出时的空间与分隔符说明（f2499ff237）、超过上限的条目让一次已复核的编辑替换（a084e0022d）、重新加载时不会分裂的最终条目校验（cd863cdf32）、条目数和版本跨重载稳定（340fe46a2a）。</li>
+<li>auth 14 条：Claude Code 重新登录不重绑旧请求（431d8f133a）、续期绑到选中的那个登录（644778c6d0）、Keychain 条目大到被拒之后的登录恢复（faf5a9cd30）、死掉的 credential pool 行在 auto-detect 和模型选择器里跳过（23317fd62f）。</li>
+<li>tools 13 条：MCP 归档的元数据边界识别（b29026b755）、引用过的归档行在 JSON 转义里被切开（71b51b9634）、XML 报告不再被塞合成元数据（9f2c457b6a）。</li>
+<li>kanban：worker 和 specifier 拿到完整任务（f921e7ec07），重复的 live workspace 路径每次清理只解析一次（896712b7e0）。</li>
+<li>会话与 compaction：/retry 在压缩之后不会把老问题带回来（8128cc9520）；未命名聊天按它的第一个请求列出来，而不是 replay frame（8b0870f13a）。</li>
+<li>plugins 5 条：运行着别的 profile 的插件不许被禁用或移除（788fb8d5c3）；禁用前检查每一份副本、链接和标记（7c12506566）；system prompt 段落不会被静默丢掉（d8e03b3012）。</li>
+</ul>
+    </section>
+    
     <section id="2026-12-23" class="day">
       <h2>Hermes 日报 2026-12-23：桌面端任务状态与聊天内插件卡片、Seedance 2.6 视频生成、HTTP gzip 与 CLI 启动提速</h2>
       <p><strong>本期覆盖 12 月 22 日 06:30 ~ 12 月 23 日 06:30 合入 main 的提交，共 747 个 commit（不含 merge），另有 63 个 merge（raw 头部 merge_count）。新增 53 个功能、442 个修复、25 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；53 条 feat 里 scoped 45 条、裸 feat 8 条，442 条 fix 里 scoped 369 条、裸 fix 73 条，25 条 perf 里 scoped 24 条、裸 perf 1 条（5db4b16128）。fix 最大的一组是 fix(desktop) 80 条，其次是裸 fix 73 条、fix(gateway) 69 条、fix(agent) 36 条、fix(plugins) 27 条、fix(sdk) 26 条、fix(catalog) 19 条、fix(cli) 16 条、fix(skill-catalog) 13 条、fix(xai) 10 条。本期有 2 条 revert（b9e2841591 把 xAI 路由解析器的第二、三轮改动回退，4a139a5edf 把 host policy 的内部实现挪出公开导入列表），不计入 feat/fix/perf。另外插件目录有 34 条提交（插件目录的收录与更新），其中新增 15 个条目、22 个条目被修改（按 git diff 的 A/M 计）。窗口里的提交日期分布是 12-21 175 条、12-22 410 条、12-23 15 条，另有 147 条作者日期在 11-19 ~ 12-18（晚合入，口径正常，多数是目录/技能目录那批工作）。</strong></p>
