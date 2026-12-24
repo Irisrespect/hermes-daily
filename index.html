@@ -22,9 +22,61 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 149 期 · 73280 个提交 · 每日自动更新 ·
+<p class="meta">共 150 期 · 73521 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-25" class="day">
+      <h2>Hermes 日报 2026-12-25：桌面端键盘与焦点大修、大 fan-out 排队上线、提示缓存本地解释</h2>
+      <p><strong>本期覆盖 12 月 24 日 06:30 ~ 12 月 25 日 06:30 合入 main 的提交，共 241 个 commit（不含 merge），另有 0 个 merge（raw 头部 merge_count）。新增 13 个功能、177 个修复、6 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；13 条 feat 里 scoped 12 条、裸 feat 1 条（bd68ffc198），177 条 fix 里 scoped 168 条、裸 fix 9 条，6 条 perf 全部带 scope，窗口内没有 revert 类提交。fix 最大的一组是 fix(desktop) 53 条，其次是 fix(delegation) 34 条、fix(browser) 11 条、fix(prompt-cache) 9 条、裸 fix 9 条、fix(compression) 7 条、fix(checkpoints) 7 条、fix(update) 5 条、fix(gateway) 5 条、fix(install) 4 条、fix(cli) 4 条、fix(media) 4 条。feat 分布是 desktop 6、media 2、delegation 1、browser 1、update 1、bundle-migration 1（scoped，另有 1 条裸 feat:）。窗口里的提交日期分布是 12-23 9 条、12-24 222 条、12-25 10 条。每个引用都来自这一期的 raw 数据。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端键盘与焦点：Ctrl+F 搜索聚焦的文件预览面板，Ctrl+W 在预览里关它自己的标签页、在侧栏关选中的右侧面板，Ctrl+Shift+T 也能重开面板，Ctrl+Tab 和 Ctrl+1…9 覆盖所有可见面板区，Ctrl+A 只选文件正文。</p>
+<p>分工：delegation.max_tasks_per_call 让 delegate_task 一次列出很多任务、按滚动窗口排队跑，带每条任务的 key、整次调用的花费上限和 fail_fast 组。</p>
+<p>提示缓存：本地记一本不含内容的账，解释上一次 prompt-cache miss 的原因和可信度；桌面端点 prompt-cache 的 pill 能打开只读明细面板。</p>
+<p>媒体：视频和音频在后续回合仍能从保留副本取回；当前模型支持视频输入时，真实视频文件直接发过去，不再一律抽 32 帧。</p>
+<p>其余：真实 profile 浏览可选浏览器和 profile；全新安装能显示下载进度；关终端或管道退出不再算 crash；插件目录解析结果跨进程复用，gateway 启动 8.36s → 6.50s。</p>
+<p>桌面端：文件预览和侧边面板的键盘操作</p>
+<p>Ctrl+F 搜聚焦的预览面板（4c16a7e1c3）：以前 Cmd/Ctrl+F 永远搜聊天，因为作用域的查找只认聊天表面（#174650）。渲染后的 Markdown、源码和 diff 的内容根现在带 data-find-scope=&quot;preview&quot;，预览有焦点（DOM 焦点在里面，或没有明确 DOM 焦点时它是用户最后点过的那个布局区）时用预览作用域；聊天表面里的 DOM 焦点仍然优先，所以聊天搜索没变。高亮、Enter/Shift+Enter、Cmd+G 步进、重渲染监听和 Esc 退出都是现成的查找器，从面板里 Escape/关闭按钮关掉查找条会把焦点还给打开时聚焦的元素。</p>
+<p>预览 webview 里的 Ctrl+W 关它自己的标签页（712e75797e，#163609）：&lt;webview&gt; 访客页面是独立的 webContents，主窗口的 mod+w 拦截看不到页面里敲的键，访客自己的 hook 以前只认 Shift+W 的逃生形式，所以普通的 Cmd+W / Ctrl+W 会漏给页面、什么也没关。现在按平台精确匹配关闭组合键（macOS 只认 meta、其他平台只认 control、不带 Alt）并路由到 close-preview；关标签时优先挑有聚焦 webview 的区，不会关掉鼠标停留的聊天。同一族：Ctrl+W 关闭选中的右侧面板而不是聊天（c2eabcbc8e）。</p>
+<p>Ctrl+Shift+T 重开面板（3bbb3f8009）：以前用 Ctrl+W 或标签上的 x 关掉 Files、Review、Overview、Terminal、Logs 或可关闭的插件面板，关闭栈上没有记录，下一次 Ctrl+Shift+T 重开的是更早的聊天。历史移到 store/closed-tabs.ts，每个作用域一条 LIFO，面板通过 reopenTreePane 重开，已经可见或没注册的跳过。</p>
+<p>Ctrl+Tab 和 Ctrl+1…9 覆盖所有可见面板区（beccc9d31c）：Ctrl+Tab 以前只服务主区域的标签条，鼠标在右侧面板（Overview | Files | Review）或底部工具（Terminal | Logs）上时它去切聊天标签，而 Ctrl+1…9 切的是那个面板的标签；两边都不看可见性，最小化区域里残留的焦点会切到看不见的东西。现在两种键共用一套区可见性判断，只有隐藏式外壳的标签条（会话 / Bots）仍然让 Ctrl+Tab 走最近会话切换器。</p>
+<p>Ctrl+A 只选文件正文（f079071880、8a94db6864）：只读预览没有可聚焦的祖先，点进去焦点留在 &lt;body&gt;，Edit 菜单的全选会抓整个窗口（侧栏、transcript、界面外壳）。Markdown 和源码预览正文现在是可以聚焦的目标（tabIndex），在里面按 Ctrl+A 用 Selection.selectAllChildren；窗口化的源码视图 DOM 只有渲染出来的行，复制时按实时选区判断是否覆盖整个正文，是就复制整个缓冲，Shiki 输出丢掉空行的坑也处理了。macOS 的 Edit &gt; Select All 改成可路由的菜单项（CmdOrCtrl+A）。修的是 #144813。</p>
+<p>桌面端其他：群聊、多任务卡片、重连后的排队回合</p>
+<p>群聊菜单和筛选（9ee5ed04e7、caa6c58e72）：群聊的菜单里能直接打开改名和设置；建群对话框按机器筛 agent 时不会丢掉已经选好的那些。</p>
+<p>多任务 delegate 卡片的状态（a3b63e7047）：fan-out 卡片以前只是一行一个子任务，长的排队调用看不出状态。现在卡片带头一行「9 个里 3 个完成，2 个在跑，4 个在等」，按合并后的行算——一次调用的每个任务只有一行，不管它属于哪个交付组，所以重连后重放的完成不会再数一遍；被停掉或没启动的子任务读作中断（跟 subagent 存储一致），不再读作失败。文案进了 9 种语言。</p>
+<p>重连后的一族修复（HADESK-1006）：网关把已接受但还没跑的发送列成 starting，重连后的实时状态轮询只算 working 和 waiting 是未完成，于是带着排队发送的聊天在回合开始前就被标成未读（02ab9d952e）；现在 starting 也算未完成，但行上仍然不显示转圈。等重连确认的回合以前留着整份上一个会话状态（包括 transcript），只为查是哪个后端报的，释放缓存也放不掉这份，网关长期不在的聊天历史就留在内存里、跑出缓存上限；现在只留那个后端的 scope 字符串（a3a47811f9）。</p>
+<p>侧栏固定聊天（393773ea0e，#175932）：同一安装 id 下的直连和 SSH 两条路由折成一个会话所有者，所以一条固定聊天通过两条连接列出来时还保留完整行菜单；跨机器的孪生固定聊天给只含取消固定的行路由菜单；空 ghost 清理不再扫掉多余的固定行。</p>
+<p>分工：一次列出的大批任务可以排队跑</p>
+<p>9f3d4bf261 之前，一个 delegate_task 调用最多只能列 max_concurrent_children 个任务，更长的清单直接是工具错误，拆成几波是模型自己的事；而且一个调用里全是必需任务时，一个失败了其他兄弟还是一直跑到结束。现在 delegation.max_tasks_per_call（默认 0 = 今天的行为）放开列表长度：每个子任务先建好，但调用级的闸门（agent/subagents/waves.py）让整次调用同时最多跑 max_concurrent_children 个子任务，跨调用拆出来的所有完成单元一起算，槽位按最小的任务序号发，结果保持任务顺序。</p>
+<ul>
+<li>tasks[].key：可选的逐项 id，原样回在结果条目上；重复 key 会在任何东西启动之前拒掉整次调用。</li>
+<li>delegation.max_cost_usd_per_call：调用里已完成的子任务花到这个数，还在排队的就不启动，每个拿到一份 cancelled、not_started 的回执，写明是碰到上限。</li>
+<li>fail_fast：第一个失败的任务先取消它那个交付组的排队任务，再请组里正在跑的子任务停下（cancel_requested_by）；已经完成的结果保留，结果里写明触发者，同一次调用的其他组继续跑。默认仍然是 collect-all。默认情况下 delegate_task 的 schema 一字未改，只有抬高 max_tasks_per_call 才会把窗口、key 和 fail_fast 写进 schema。</li>
+</ul>
+<p>这一片另有 34 条 fix(delegation)：读取不到 delegation 配置（有 config.yaml 但读不了、又没有上一份可用副本）时，以前把默认值当成用户选的，保存的 max_concurrent_children=1 会跑成 3 个——现在新的 fan-out 直接拒掉、什么都不启动（8fb4ff48f4）；每条被接受的 fan-out 任务只结算一次，等在调用道里的单元被停（会话结束、/stop、按 id 停）会立刻取出并结算成 cancelled/not_started，释放它的租约（e0c7df23c3）；被后端拒掉的任务以前不进波次闸门的失败统计，fail_fast 组里其他任务还会跑完——现在拒掉就记成这个组的 fail_fast 触发者（5787dca401）；超时的子任务马上回报、但被抛弃的 worker 还在跑，闸门提前放了槽位，max_concurrent_children 就被超过——现在槽位要等到 worker 真退出的信号，并带一个有界的等待上限（dd23b558aa）。</p>
+<p>提示缓存：在本地解释上一次为什么 miss</p>
+<p>说明这次 miss 的账本（bd68ffc198）：每个主请求被压成一组不含内容的要素（片段摘要、请求的推理档位和 thinking 模式、时钟的判断），回复跟上一个已应答的请求比较。agent 记一本小账：最新一次是命中、miss、第一个请求，还是提供商没报缓存使用；最后那次 miss 的原因和 Hermes 有多确定（预期的压缩/路由切换/新会话、疑似请求变化、只有在时钟能证明时才判的过期、未知）；还有预期重建和意外 miss 的计数，以及那些重新缓存的 token。账本不管有没开遥测都在跑，从不存 prompt 文本，通过现成的出口出现：session.usage / session.stats（prompt_cache_miss）、TUI 的 Usage 形状（cache_miss）和 /context 的新一行。</p>
+<p>桌面端从 pill 打开明细面板（f69ea7a2c5）：观察到一次回复之后，live/cold 的 pill 能打开一个只读面板：缓存状态，最近一次 miss 和可能的原因、置信度、时间，预期重建和意外 miss 分开计数，重新缓存了多少 token，并说明只算这个聊天自己的请求（子代理和 keep-alive 有各自的账）。提供商不报缓存读取时会直说，不去猜。</p>
+<p>相关修复：miss 的事实从提供商真正收到的 body 读，extra_body 的 key 会顶掉同名的顶层 key（4b92a4a779）；手动 /compress 不管原地还是轮转，账本都跟着聊天走、并记下这次重写（4e5d89a63d）；托管会话的账本由 owner 在内存里持有、跟着每回合请求传给下一个 worker，从不落盘，轮转压缩后立刻把账本注册到新 id 上（fcd7f458e8）。</p>
+<p>媒体：视频和音频跨回合保留，真实视频文件直接发</p>
+<p>跨回合保留（404760ffc4）：保存的消息只有文本，从第二条消息起、由网关重建的聊天里模型看到的 [screenshot] 和 [audio omitted]，有时候模型就直接编了答案。现在最新的消息里的视频/音频会从保留的副本取回来（agent/image_replay.py），保存的仍然是文本；取回要求这个聊天自己的准入记录里列了那个路径、字节和摘要一致、重建的部分也读回来跟保存的文本一模一样；别人打的标签什么也打不开；取不回的换成一句「不可见」并写明文件名。跟视频一起发的照片也会回来（视频的帧标记不再被当成照片）。大视频的重新编码副本跟保留文件放一起、一起删，所以后面每个请求重复同样字节，提供商的提示缓存也就保住了。</p>
+<p>真实视频文件（a4206f07f3）：附带的视频以前一律是 32 帧采样加音轨，对能收视频本身的模型（Nous Portal、OpenRouter 和兼容 API 上的 Gemini、Qwen、MiMo、Kimi、GLM）也一样。历史仍然保存可移植的帧组，每个请求由 agent/native_video.py 在当前 chat-completions 模型列出视频输入时换成一条 video_url，所以切模型、回落或拒绝都不用撤销什么。超过请求份额（Portal 10 MB 以上回 413）或者不是 MP4 的会重新编码一次，实在塞不进就继续用帧。拒绝以哪种原因判也有针对性：只有关于视频的错误才会按端点关掉视频，413 只退役到那时为止发过的片段（a60c793027）；视频太大导致 413 时会把片段换成「不可见」那句再试一次（144da11b4c）。</p>
+<p>浏览器：真实 profile 浏览可选浏览器和 profile</p>
+<p>选择浏览器（be22126a47）：browser.real_profile_browser 可以指定一个已安装的 Chromium 浏览器，而不是跟着系统默认走；桌面端列出已装的浏览器和它们的 profile，命令行 hermes browser profiles 打同一份列表。从 #103069 移植到 browser/ 包，移植时补了：每个固定的 profile 有自己的快照目录，换选择会替换正在跑的浏览器，所以切换不会继续用上一个身份；不再使用的选择复制来的登录信息，在没有浏览器用它之后删除；选择器在同意之前就能用，默认浏览器不是 Chromium 的机器才能把这个开关打开。桌面端 Settings &gt; Browser 有浏览器和 profile 的选择，配了翻译和文档（7febaa475f）。</p>
+<p>相关修复：跨进程、升级和设置草稿之间的 profile 切换做了安全化——另一个 Hermes 进程还开着旧 profile 的浏览器时 browser_exec 在切换后仍然能用，同一个 profile 已有副本时不再重建，一次启动只用启动时读到的浏览器和 profile（1f421ee32c）；每个 profile 副本按来源命名，只服务被选中的那个身份（6bd8c2cf9a）。</p>
+<p>安装、更新与命令行</p>
+<p>全新安装的进度（66406086c0）：全新安装会先不带文件内容克隆提交图，再靠 git 的懒加载在 checkout 时下载整个 release 的文件，而管道里的 git 不打进度，状态行就停在「Checking out &lt;release&gt; (attempt 1 of 2)」上：约 120 MiB，在 40 Mbit/s 的链路上 41 秒，慢一点的线路上要几分钟——看起来卡死的安装就会被中断，repository/interrupted 是最常见的一类失败回执。现在 checkout 前会按同样的 filter 和协商方式先把 release 的文件内容拉一遍（带 --progress），状态行会显示 Receiving objects；只在显示进度时跑，而且尽力而为。同一条工作另有 3 条：请求可交互的 fetch 和 checkout 进度（6874da4f05）、让 GNU tr 不再缓冲 git 的进度（d4ff901192）、终端里显示实时的 git clone 进度（c88f10c15f）。</p>
+<p>关终端不再算崩溃（9dd4f051ee）：关掉正在跑的经典 hermes 会话的终端标签会给它一个 SIGHUP，正常收尾往另一头已经不在的 tty 打印退出摘要，拿到 OSError EIO；one-shot 的 hermes chat -q ... | head 在读者离开后同样会拿到 EPIPE。两种错误都从 cmd_chat 逃出去，退出指标把这次运行标成 exit_kind=crash、crash_class=os_error，进程以 120 退出而不是 0，管道那种还会往终端打一段 traceback。现在收尾摘要的刷写放进守卫里，遇到 EIO 或 EPIPE 就丢掉摘要并把 stdout 指向 /dev/null；别的 OSError（比如磁盘满）照旧抛出。</p>
+<p>update 的稳定通道重试（56fa925115）：hermes update（CLI 和桌面端的独立更新器）在动手之前先解析稳定通道，读两次 api.github.com，再做一次 git ls-remote 探 tag，每步只跑一次。GitHub 的 git 后端通常一秒内就答，但尾巴会超过探针的 60 秒上限，偶尔还会断连接（退出 128），抽到一次就把这次更新以「Could not resolve the stable source channel」结束，马上重试通常就好。现在显式 update 的稳定查询也走重试策略：GitHub API 走同一个 retry_network，tag 探测最多 3 次、1 秒和 2 秒退避；被动的检查（横幅、--version、桌面端/面板的更新检查）仍然只试一次。</p>
+<p>性能</p>
+<p>插件目录跨进程复用（1e7c8b2fe3）：每次 gateway 启动（包括桌面的 gateway ensure 给本地后端拉起的那次）都会在启动旁边跑平台插件的恢复，并等到它最多 5 秒的抢先时间；这次恢复要读整个树内插件目录，约 3300 个 YAML，每个新进程都重新解析一遍（_read_yaml 的解析缓存只活在进程里）。16 vCPU 的 Linux 机器上约占 2.5 秒启动，慢的机器会顶到 5 秒上限。现在 load_catalog() 把树内目录的解析结果按文件签名存到 &lt;HERMES_HOME&gt;/cache/plugin-catalog-parsed.json，文件改了、加了、删了就重新解析，存不了（YAML 日期、非字符串 key）的条目不存。实测 gateway 启动到 ready 8.36 秒 → 6.50 秒，桌面的 gateway ensure --json 12.37 秒 → 9.85 秒。</p>
+<p>checkpoints 的三条性能改动：只重新列 mtime/ctime/设备号/inode 变过的目录（240d7ec820）；候选计数改成流式、exclude 的 glob 按组只编译一次（ae2dfea29a）；热取快照不再多余的起 git——一个 4000 文件的项目每回合起 13 个 git 进程、空回合 8 个，其中三个在重算这次快照已经有的东西（f65360efec）。</p>
+<p>skill_view 的查找（869f824879）：无前缀的技能名以前要把每个 root 下的每个 SKILL.md 打开读一遍确认声明的 name，然后为了旧的扁平 &lt;name&gt;.md 再走一遍每个 root。现在声明的名字用一个有界的、按文件签名和 2 秒静默期判断的缓存，目录只走一次。200 个技能的真实 skill_view 配对实测：命中 15.6 → 11.8 ms。</p>
+<p>压缩摘要（0e199e5753）：本地摘要的 token 目标有了上界，摘要的推理档位默认 low。</p>
+<p>检查点与压缩</p>
+<p>checkpoints 的修复（7 条）：回滚前的快照以前沿用记住的超限计数，在目录时间戳不动的文件系统上会把已经缩小的目录继续判超限、拒绝快照，回滚就覆盖掉用户的修改没法挽回——回滚前一律重新数一遍（234ec85823）；因体积被拒的目录以前会先注册成项目，之后它下面的每次写入都解析回这个被拒的根、拿不到快照，现在过了体积检查才注册，检查也移到 store 锁外面（66af28172a）；第一次 update-ref 传与仓库同宽的零 old id，SHA-256 仓库又能拿到第一个快照，磁盘体积规则也统一成一个（1e24bd8c26）。</p>
+<p>压缩的修复（7 条）：重建的压缩器会把超时计数清零，长会话里压缩一直以 commit_fence_cancelled 失败、永不提交，上下文涨到请求放不下——现在会接着算（52d9205af3）；一次性的输出上限要声明在 agent 上，一个插件压低一个请求的上限不再缩小下一次的预留（a157c86745、4bd4e376f2）；判断要不要等压缩前先算回复真正的输出上限（3552f7281a）；回退摘要把后台结果当内部上下文保留（f89fb306d3）。</p>
+    </section>
+    
     <section id="2026-12-24" class="day">
       <h2>Hermes 日报 2026-12-24：桌面端 Hermes Light 连远程网关与内置 Git、技能吊销名单落地、插件 SDK 扩张</h2>
       <p><strong>本期覆盖 12 月 23 日 06:30 ~ 12 月 24 日 06:30 合入 main 的提交，共 803 个 commit（不含 merge），另有 13 个 merge（raw 头部 merge_count）。新增 25 个功能、451 个修复、13 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；25 条 feat 全部带 scope，451 条 fix 里 scoped 400 条、裸 fix 51 条，13 条 perf 全部带 scope。本期没有 revert 类提交。fix 最大的一组是 fix(desktop) 100 条（另有 3 条 fix(desktop,gateway)），其次是 fix(cron) 48 条、fix(skills) 41 条、fix(gateway) 23 条、fix(agent) 16 条、fix(sdk) 14 条、fix(memory) 14 条、fix(auth) 14 条、fix(tools) 13 条、fix(computer-use) 11 条。窗口里的提交日期分布是 12-22 295 条、12-23 435 条、12-24 14 条，另有 12-08 ~ 12-21 的 59 条（晚合入，口径正常，主要是 cron 卡片和 Hermes Light 两批工作）。每个引用都来自这一期的 raw 数据。</strong></p>
