@@ -22,9 +22,58 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 153 期 · 74479 个提交 · 每日自动更新 ·
+<p class="meta">共 154 期 · 76821 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-29" class="day">
+      <h2>Hermes 日报 2026-12-29：桌面端文件版本历史可对比还原、跨机器群聊免配置、插件目录新增 125 条插件条目</h2>
+      <p><strong>本期覆盖 12 月 28 日 06:30 ~ 12 月 29 日 06:30（北京时间）合入 main 的提交，共 2342 个 commit（不含 merge），另有 81 个 merge（raw 头部的 merge_count 是 78，只数了 Merge 开头的合并，另有 3 条 PR 合并节点的 subject 是 chore/fix 风格，没被数进去）。新增 175 个功能、1139 个修复、10 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；tip 差集里会包含作者时间更早、晚合入的提交，这是正常的。175 条 feat 里有 148 条是插件目录条目（feat(plugin-catalog) 136、feat(catalog) 12），真正的功能开发是剩下 27 条；目录类提交（plugin-catalog / catalog）合计 770 条（subject 含 plugin-catalog 的 498 条 + scope 为 catalog 的 272 条），其中新增插件条目 125 条（feat(catalog|plugin-catalog): add 98 条 + catalog:/plugin-catalog: add 27 条），去重后 122 个插件名。窗口内有 8 条 Revert，全部是把 browser 的 ref 系列整批回退（1 条 feat + 7 条 fix）。fix 最大分组：fix(desktop) 357、fix(gateway) 125、裸 fix: 47、fix(agent) 43、fix(plugin-catalog) 37、fix(tui) 25、fix(approval) 24、fix(compaction) 23、fix(profiles) 22；perf 10 条全部带 scope（desktop 4、plugins 3、pm 2、redaction 1）。提交日期分布以 12-27（895 条）和 12-28（1258 条）为主，另有 12-25 的 116 条，以及少量更早的日期（rebase 保留的提交日期，仍属于 tip 差集）。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端 · 文件版本历史：文件预览和改动文件卡片能打开这个文件的每个历史版本，看改动、看渲染结果，确认后还原。</p>
+<p>跨机器群聊：新群聊自己选一台机器来跑，成员不用 API server、地址或授权，离线成员点名并说等了多少条消息。</p>
+<p>桌面端 · 交互：命令面板和设置搜索里可以直接问 Hermes、Settings 记住上次那一页、插件可以同时装两个、失败的例行任务能忽略。</p>
+<p>输入与文本：粘贴保留成文本的上限提到 50 行 / 10000 字符，表格里的 &lt;br&gt; 终于断行，MCP 重新登录失败先问要不要留旧的。</p>
+<p>插件目录：770 条目录提交，新增 125 条插件条目、122 个插件名（微信 wechat-native、小爱音箱、小米家居、Claude-Mem 等），插件安装和更新并行化。</p>
+<p>桌面端 · 文件版本历史（bd0ca8c484、c6fd00de99）</p>
+<p>文件预览头部和改动文件卡片（changed-files）的每一行现在都能打开这个文件的保存过的版本：每个版本相对磁盘上的文件改了什么、渲染后的 Markdown / 源码 / 图片，以及一次带确认的还原（bd0ca8c484）。请求会发给打开对话框时拥有这个聊天的那个 agent 和连接；还原时带上用户对比时那个文件的摘要（digest），所以文件在那之后变过就会被拒绝、重新对比一次。预览有未保存编辑时不允许还原；还原完成后，打开着的预览会走磁盘变更那条路径重新读文件，编辑器里的草稿会保留。改动文件卡片每行多了一个预览按钮，点行仍然打开 diff；在另一台机器上编辑过的文件这两个按钮都没有。</p>
+<p>网关侧配套两个方法（c6fd00de99）：rollback.file_history 返回某个文件在会话工作目录下保留的内容、磁盘上那份的摘要、以及所选版本（文本带 diff，或栅格图片）；rollback.file_restore 把一个版本放回去，和 rollback.restore 按文件还原不同，它在文件对比之后变过、或者当前字节没法证明在某个检查点里时会拒绝，从查看器发起的还原不会丢工作。</p>
+<p>桌面端 · 所有文件都能在资源管理器里看（2f16cb55b2、5a5d37bc4d）</p>
+<p>文件夹按钮以前只有一种卡片有，而且判断的是「窗口是不是远程」，不是「这个聊天的 agent 是不是远程」。现在每个文件界面共用一条规则（lib/local-file.ts）：在 Webapp 里永不显示；agent 在这台电脑上、文件存在就显示；agent 在另一台机器上，只在它最近一次命名该文件的调用是在这台电脑上跑过、而且文件就在本机时才显示（2f16cb55b2）。远程 agent 放到这台电脑上的文件也能显示、并从本机打开，不再去问一个根本没有这个文件的网关。聊天概览列表也加上了 Show in Explorer（5a5d37bc4d）。</p>
+<p>跨机器群聊：不用配置，自己选机器（f82309834e）</p>
+<p>新群聊会自己选跑这个聊天的机器：窗口自己的网关能到达其他被选中的机器就用它，否则用 This device，否则用另一台被选中的机器（f82309834e）。成员通过 groups.peer.seat 落座，不涉及 API server、地址或授权，界面用文字说明这个聊天跑在哪台机器上；bot 全都住在另一台机器时，就直接建在那台机器上，而不是被拒绝。connection id 每台电脑私有，所以别的机器的应答按 installation 匹配，不按可能撞上的 id。没有任何机器能到达某个成员时，对话框点名这台机器并给 Retry；离线的成员只说一次，带机器名和等待的消息数，Retry 和 Start without 留给需要人处理的成员。桌面端只为按地址加入的成员续期访问。</p>
+<p>配套三条：rooms 通过已保存的机器找到群聊成员、并自己把成员重新落座（1b2d8e679a）；SSH 连接不再依赖 ControlMaster，Windows 主机也能连（ceeb9e608e）；默认安装可以通过自己的 web 服务器把它的 bot 借出去（25741e0e77）。</p>
+<p>桌面端 · 命令面板可以问 Hermes，Settings 记住上次那一页（f61d7a1b59、cc46e2518f、710ec53b76、8d1cbb14f6）</p>
+<p>命令面板里没有匹配的查询以前是死路。现在输入的文本成为最后一行——一个对新聊天的提问，在没有匹配项时就是被标记的那一行；Settings 页的搜索也提供同样的一行（f61d7a1b59）。</p>
+<p>普通的一次「open Settings」（侧栏的 rail 行、Ctrl+Comma、标题栏齿轮、View 菜单、命令面板行、shell 菜单）现在会重开上次停留的 Settings 详情页，而不是总是回到主页；从 Settings 内部按仍然回主页，这样主页和 agent 编辑器都还到得了。记住的是 tab 加页内视图参数，从不记 query 跳转（field / setting / session / plugin）；每次读取都会重新校验——已删除的子页、经典外壳里只有改版才有的页（Usage / System）、host 不能提供的 Web Access、没有 --local 的本地模型子视图，一律回落到 Settings 主页（cc46e2518f）。</p>
+<p>Settings 页在默认安装下把几乎没人改的字段和常改的字段画在一起。现在这种字段只在它和出厂默认不同、或者有链接打开它时才画；Settings 搜索仍然列出每个字段，页面上一条安静的行可以把它打开，什么都没剩下的 tab 会被去掉；读不到默认值时什么都不隐藏（710ec53b76）。语音设置页把账号和语音控制放进同一个折叠区，打开已配置或已选中的引擎，折叠的行上仍然显示价格（8d1cbb14f6）。</p>
+<p>桌面端 · 插件并行安装与例行任务（848b2a832f、888a5ffd44）</p>
+<p>一个插件还在安装的时候可以再点另一个（848b2a832f）。失败或未投递的 routine 以前一直待在 Needs attention 里，直到后来某次成功才能清掉；现在 Dismiss 隐藏那一次 run，按机器、agent、routine 和 run 记住，routine 本身、它的 schedule 和历史都不动，下一次失败还会出现（888a5ffd44）。</p>
+<p>输入与文本：粘贴上限 50 行 / 10000 字符（a69c10db39）</p>
+<p>桌面端以前把超过 3000 字符的粘贴变成附件，终端界面超过 5 行或 2000 字符就变成文件，所以几行贴进去的内容还没发出去就没法看、也没法改。现在上限统一到 10000 字符，CLI 和 TUI 再加 50 行（桌面端没有行数规则）；更大的粘贴仍然变成附件、文件或占位符；0 仍然可以关掉某一个检查。全量保存配置会把旧的终端默认值写进 config.yaml，所以 config v63 会把仍等于旧默认（5、5、2000）的保存值逐键迁走，其它保存值保留。TUI 的输入框以前随文本无限长，现在最多显示半页，跟着光标走。</p>
+<p>&lt;br&gt; 在表格里断行（dd1d7dc704）</p>
+<p>Markdown 表格单元格只能用 &lt;br&gt; 表示换行，模型经常这么写：CLI 和 TUI 以前把标签打出来，CLI 的渲染模式干脆丢掉标签、把两边的词粘在一起，Discord、Telegram、Slack、Signal 的表格直接显示原始标签。现在单元格在列下换行，代码里的标签保留。</p>
+<p>MCP 重新登录失败先问（7c2339b394）</p>
+<p>重新登录想换账号的人不会希望新登录失败之后还留在旧账号上，以前也不问。现在 hermes mcp login、reauth NAME 和选择器会说登录为什么没完成，然后问「Keep using your previous sign-in to NAME? [Y/n]」，只有用户敲 n 才删；没有终端时和 reauth --all 都保留并提示怎么登出。桌面端和 dashboard 会说明旧的登录还在用，并给 Keep 和 Sign out 两个选项（这两个 MCP 登出路由是新增的，之前没有）。config 现在点名了另一个 OAuth client 时不再问，因为下一次连接本来就会丢掉这些 token；还修了一个被拒的登录会被用第二个 URL 重试、最后报成「callback 端口被占用」的 bug，以及粘贴提示在登录结束后吞掉下一行输入的问题。</p>
+<p>模型与提示：GPT 的回答和进度（dde78e1f27、c9e318f5ca、19aa129677、e7fccdec2a、c59b0e6ca6）</p>
+<p>默认 persona 要求短回复、不要叙述工具调用，GPT 模型把它理解成「一直沉默到结束」，把用户需要的默认值、设置或例外给漏掉。现在有人提问过的 GPT 会话会多拿到一小段，同时要求把话说完整、干活时发进度；persona 本身不变，因为同样的文本对 Claude 没帮助，还让它变慢（dde78e1f27）。</p>
+<p>直接在 OpenAI API 上用 GPT-6.1 Terra 时，max 推理档以前被悄悄降到 xhigh，内置的离线列表里也没有它。现在 Terra 进入 GPT-6 档位阶梯（none 到 max），openai-api 的精选列表补上 gpt-6.1-terra，Codex 的压缩自动抬档也和它的 6.1 Sol 兄弟对齐（c9e318f5ca）。图像侧按 OpenAI 的弃用公告（gpt-image-2 于 2027 年 2 月 10 日退役，指名 2.6-sunburst / 2.6-flare 接替）加了 gpt-image-2.6-flare 和 gpt-image-2.6-sunburst，档位与 2.5 相同，默认的 gpt-image-2-medium 不变（19aa129677）。遥测把 canary 安装单独报成 canary 渠道，不再混进 main，老客户端读到这个值会包成 unknown（e7fccdec2a）。被停止的子代理现在会告诉父级这次停止是故意的：用户点 Stop、/agents 或者 delegate_task(action=&#x27;stop&#x27;) 造成的 interrupted 结果会带上原因，父级不会把刚被停掉的任务当失败再派一个（kilocode 实测无原因时 7/7 重复派发，有原因 0/5）（c59b0e6ca6）。</p>
+<p>插件目录：770 条目录提交，新增 125 条插件条目、122 个插件名（d4cd4ac30a、8fba6b4862、da60d7fc3b、982633a97c）</p>
+<p>这一期 2342 条提交里有 770 条是插件目录的提交，新增插件条目 125 条、去重后 122 个插件名。国内相关的有 wechat-native（d4cd4ac30a）、小爱音箱 xiaoai-speaker、小米家居 xiaomi-home；也有社区记忆 provider Claude-Mem（8fba6b4862）、模型 provider Gab AI 和 UnoRouter（da60d7fc3b）、终端后端 platinum、收件箱 my-inbox、arcade 插件 Relaycade 等；目录条目也开始展示完整的消息平台披露信息（982633a97c）。目录之外还有一条 plugin 提交：feat: add wayfern plugin。</p>
+<p>插件安装与更新提速（9e99eda3c1、5499ad85bd、338d864ac4、e09c7fe78f）</p>
+<p>Update all 以前一个接一个地更新，现在最多并行 4 个（PM 的安装锁仍然一次只发布一个）；一起点的安装以前各自重建依赖环境，现在需要重建的会稍等这个进程里的其它安装，并一次性启用；被拒绝的一组会逐个插件重试，冲突只影响有冲突的那一个（9e99eda3c1）。一次安装里的发布和启用以前各起一个 PM worker，各自重查 PM 运行时和 Hermes 版本，现在一个 worker 服务两个请求（5499ad85bd）。安装 pinned commit 时以前先 clone 仓库的默认分支、再 fetch 审过的那个 commit，只用后者，现在直接 fetch 那个 commit，服务器拒绝时回落到 clone（338d864ac4）。生成插件环境的可编辑构建时只列顶层包，setuptools 原来要拿约 200 个包两两比较（3.7 万次路径解析），Windows 和 macOS 上还改成一次性复制源目录（e09c7fe78f）。</p>
+<p>桌面端修复：多机器、多 agent 别走错对象（a3a9e9bcca、1f5695d242、bed163318b、6b1373aad4、92b6ae4eef、9360340211、4b6f726e08）</p>
+<p>桌面端 357 条 fix 的主线是「多机器、多 agent 的时候不要走错对象」。SSH 聊天的提示词永远不会被路由到本机（HADESK-1362）（a3a9e9bcca）；两个 agent 可能持有同一个 session ID，从某个 agent 的聊天进去再 Back，以前会把另一个 agent 的同 ID 聊天标成已读（1f5695d242）；Inbox 以前把多个 agent 当成一批来读，于是一个慢的或失败的 agent 能把别家的结果压住或藏起来，现在每个 agent 单独读、最多同时 4 个、当前 agent 优先（bed163318b），打开的结果也不再落到列表里第一个同 ID 的聊天上（6b1373aad4）。</p>
+<p>/history、/undo、/retry 和还原之后的历史改走分页 REST，不再用裸 session.resume——裸 resume 会把整个 transcript 内联进来（会话超过 sessions.max_resume_messages 时被 4130 拒），还会为一个读操作挂上一个活会话（92b6ae4eef）。AppImage 更新永远不删最后能连上的那个版本，回到保留的版本再接受更新时不会把自己删掉（9360340211）。在 x86-64 但没有 AVX2 的老 CPU 上，Electron 解包用的 extract-zip 会 SIGILL（退出码 132），hermes update 的桌面端构建永远走不完，现在把 @electron-internal/extract-zip 钉在 1.0.8（4b6f726e08）。</p>
+<p>审批与脱敏（7c77badac2、9099e71eab、295b391ab3、aabc9e7cad）</p>
+<p>PowerShell 和 pwsh 接受 -EncodedCommand 的任何前缀（-e、-en、-enc、-ec…），审批规则只列了 -e、-enc 和全名，所以 pwsh -ec &lt;base64&gt; 能不弹窗直接跑；现在每一种拼写都要确认，-EncodedArguments 是另一个开关不在此列（7c77badac2）。git log/diff/show --output=F、git archive -o F、git format-patch -o DIR 覆盖目标的方式和 `cmd &gt; F` 一样，`git log -1 --format=%B --output=~/.ssh/authorized_keys` 可以写入一段 agent 自己选定的文本，以前这些都不弹窗；现在按 git 子命令解析输出选项（9099e71eab）。同理，工具自己的 output / extract-to 选项写到敏感目标也要确认：curl -o ~/.ssh/authorized_keys、wget -qO ~/.bashrc、sort -o ~/.bashrc、tar -xzf k.tgz -C ~/.ssh、unzip -d ~/.ssh 以前都能绕过 `&gt;` 的审批（295b391ab3）。导出脱敏这边，config.yaml 里几乎总有 base_url，而脱敏器对含 URL 的文本会整份跳过按 key 名的脱敏，于是没有厂商前缀的凭据（自定义 provider 的 api_key、dashboard 的 password_hash 和 session secret、MCP 的 header 或 env 值）会原样进归档；现在 config.yaml 和手工命名的副本会被解析，逐个凭据字段按 `key: value` 判定，遮住的值写成带引号的 &#x27;***&#x27;，保持文件仍可解析（aabc9e7cad）。</p>
+<p>压缩模块进入 phase 2（712e72f6b8、864f493e2e、d882546712、72446e051d）</p>
+<p>compaction 的 phase 2 foundation 合入（712e72f6b8）：engine roles、CompactionConfig、CompactionTurnState、apply_config 和 lint scope。动机在后续几条里写得很清楚——回合开始前的预检、provider 溢出的恢复、prepared pass 的延后各自从散落的信号里重新推「现在压缩、延后还是跳过」，几份副本会漂移：一个 provider 证实的溢出，如果预 API 的那一趟因为压缩锁被占着、或者守卫在冷却里而空转，回合会以 compression_exhausted 结束，而 gateway 见到这个会把整个会话重置。现在有一个 CompactionDecision 判定所有者（864f493e2e），一个冻结的 RouteCompactionPlan 统一决定触发、窗口和策略（d882546712），以及给下游用的类型化事实契约 CompactionOutcome / CompactionEvent / CompactionContextSnapshot（72446e051d），被延后永远不会被表述成错误。</p>
+<p>TUI 与终端（e37e15cf42、71234e7f19、3e82f4d924）</p>
+<p>俄语等非拉丁布局下，Ctrl+C 在 kitty 键盘协议里送来的是 Cyrillic с 的码点，TUI 按码点认键，所以 Ctrl+C 既不清草稿也不中断回合、Ctrl+D 也退不出去；现在推 kitty 键盘模式的 1|4 标志（消除歧义 + 上报备用键），按基础布局的键认组合键（e37e15cf42）。/model 选择器号称可以打字筛选，但筛选为空时它的按键处理遇到 q 仍然取消，于是查 qwen* 或 qwq* 的第一个 q 就把面板关了，API key 输入阶段敲 q 也会退出；现在这些 q 都当筛选文字（71234e7f19）。` ```npm test``` 这种行按 CommonMark 是行内代码，TUI 的渲染器、流式分块器和行高估算器却把任何以 ``` 开头的行当成围栏开头，于是后面整个回复被渲染成一个没闭合的代码块；现在和网关分块器共用同一个判定（3e82f4d924）。</p>
+<p>窗口内回退</p>
+<p>窗口内有 8 条 Revert，全部属于 browser 的 ref 系列：feat(browser): list a page with refs, and click or fill by ref，以及 7 条配套 fix（按 ref 点击/填入的检查、滚动后再定位、命名控件、点击关闭标签页的回报、等待点击回答、带填充地址的结尾、多选列表的其它选项）。另有一条普通 fix(redact)：keep masking fill_ref typed text after the revert。这批能力目前不在 main 上。</p>
+    </section>
+    
     <section id="2026-12-28" class="day">
       <h2>Hermes 日报 2026-12-28：桌面端窗口内存降约 40%、长聊天与网关批量提速、HUD 直接调用 computer_use</h2>
       <p><strong>本期覆盖 12 月 27 日 06:30 ~ 12 月 28 日 06:30（北京时间）合入 main 的提交，共 304 个 commit（不含 merge），另有 3 个 merge。新增 4 个功能、165 个修复、80 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间。4 条 feat 全部带 scope（desktop 2、hud 2）；165 条 fix 全部带 scope（无裸 fix:，fix(desktop) 51、fix(gateway) 26、fix(computer-use) 17、fix(agent) 10、fix(state.db) 6、fix(compaction) 6、fix(windows) 5、fix(ci) 5）；80 条 perf 全部带 scope（perf(desktop) 20、perf(gateway) 13、perf(state.db) 8、perf(groups) 4、perf(state) 4、perf(desktop/kanban) 4、perf(webapp) 3）。scope 以 desktop 开头的提交共 94 条；其它类型是 test 28、refactor 13、chore 8、docs 5、style 1，不计入 feat/fix/perf。窗口内没有 revert。提交日期分布：12-24 1 条、12-26 5 条、12-27 298 条。这一期的主线是性能——80 条优化里桌面端 24 条、state.db 8 条、gateway 13 条。</strong></p>
