@@ -22,9 +22,60 @@
 </head>
 <body>
 <h1>Hermes 每日更新日报</h1>
-<p class="meta">共 154 期 · 76821 个提交 · 每日自动更新 ·
+<p class="meta">共 155 期 · 77641 个提交 · 每日自动更新 ·
 <a href="https://irisrespect.github.io/hermes-daily/feed.xml">RSS 订阅</a></p>
 
+    <section id="2026-12-30" class="day">
+      <h2>Hermes 日报 2026-12-30：回到窗口不再卡死长对话、付费视频先报价、微信拒收的消息留 24 小时</h2>
+      <p><strong>本期覆盖 12 月 29 日 06:30 ~ 12 月 30 日 06:30（北京时间）合入 main 的提交，共 820 个 commit（不含 merge），另有 37 个 merge。新增 23 个功能、603 个修复、8 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；tip 差集里会包含作者时间更早、晚合入的提交，这是正常的。这一期没有插件目录（catalog / plugin-catalog）那种成批提交，fix 最大分组是 fix(desktop) 57、fix(gateway) 56、fix(agent) 31、fix(mcp) 31、fix(compaction) 30、fix(tools) 21、fix(skills) 20、fix(cli) 19、fix(acp) 17。feat 23 条 = 带 scope 22 + 裸 feat: 1；fix 603 条 = 带 scope 561 + 裸 fix: 42；perf 8 条 = 带 scope 7 + 裸 perf: 1。窗口内没有 Revert 提交。提交日期分布以 12-28（607 条）和 12-29（181 条）为主，另有 12-30 的 19 条、12-25 的 12 条、12-24 的 1 条（rebase 保留的提交日期，仍属于 tip 差集）。作者 73 人。</strong></p>
+<p>📌 今日要点：</p>
+<p>桌面端 · 回到窗口不卡：三条 CSS 规则让长对话在指针进出窗口、最小化恢复时重排几万个元素，现在都改掉了。</p>
+<p>视频生成 · 付费视频先报价：FAL 视频提交前先问价格，1 美元以上或拿不到价格就弹确认卡片，只有确认才提交。</p>
+<p>GPT 订阅线路：ChatGPT 订阅的 GPT 长对话压缩不再停 13~25 秒，Codex 线路保持一条 WebSocket、工具步骤只发新增。</p>
+<p>微信 · 拒收的消息留 24 小时：被微信拒掉的最终回复或 cron 报告留在投递账本，联系人下次写字时补发。</p>
+<p>网关权限收紧：/agents 只列调用者自己的会话，bot 跑斜杠命令要名单允许，/loop 以设置它的人的身份执行。</p>
+<p>桌面端 · 回来窗口不再卡死长对话（b0f071ddd9）</p>
+<p>回到应用时指针重新落在页面上，渲染器的 pause 标记被清掉，以前有三条 CSS 规则把这件事变成几万个元素的重排：`*:hover` 把继承属性 scrollbar-color 设在页面根上，所以指针进出窗口每个元素都要重算；`[data-chat-surface]:hover` 让整个对话区都对 hover 敏感，把应用里其它 `:hover` 规则一起拉进来；以 `[data-slot=...]` 结尾的暂停动画规则在每次最小化、恢复时让每个 slot 元素失效。现在三处分别改成跳过 root 和 body（它们本来不滚动）、跟随聊天视图本来就跟踪的面板 hover 状态、以及用 class 结尾。所有滚动区域照样保留 hover 滚动条。</p>
+<p>桌面端 · 工具行显示连接器和 MCP 服务 logo（100771bc7a、7e47a0d642）</p>
+<p>聊天里的工具行现在带连接器和 MCP 服务的品牌 logo，MCP 服务器自己通过 serverInfo.icons 声明的图标（亮色 / 暗色两版）也会渲染（7e47a0d642）。MCP 图标只接受有大小上限的内嵌栅格 data URI 并校验魔数，远程 URL 与 SVG 一律拒绝（关掉了 302 重定向、SSRF 和 urljoin 崩溃这几个面）；缓存按 connection 和 profile 隔离，随 MCP 编辑、重载刷新，状态超时不会丢掉已缓存的图标。连接器卡片保留厂商自己给的 iconUrls，工具行在 favicon 查询期间保持静止，并给出默认图标（100771bc7a）。100771bc7a 的改动里把新增文案翻译到了 9 种语言。</p>
+<p>桌面端 · Pinned 可以按最近聊天活动排序（3edb510c48）</p>
+<p>Pinned 分组现在可以选 Manual 或 Updated，Updated 用跟 agent 聊天相同的活跃排序来排一份副本；手动 pin 的列表仍然是默认，而且排序结果永远不会写回它。显式选 Created、Status、Tokens 排序时仍然优先。侧边栏现在把「真实的回合活动」和「附带写入的工具操作」分开跟踪，所以活跃排序不会因为工具顺手写了个文件就跳动。</p>
+<p>桌面端 · F11 全屏、Chats 回到上次的标签（77f21ebb8e、71021a4ec1）</p>
+<p>Windows 和 Linux 上单按 F11 以前什么都不做：这两个平台的应用菜单是 null，也没有别的地方接管这个键。现在在共享的窗口快捷键和预览 guest 钩子里识别它，切换拥有它的那个窗口（有 isFullScreenable 守卫），长按 F11 的自动重复被吞掉，带修饰键的组合留给页面；macOS 仍然是 Ctrl+Cmd+F（77f21ebb8e）。从 Chats 面板切走再回来，会回到你上次用的那个聊天标签（分屏或堆叠的那个），只恢复还开着、还是原来那个的标签；路由变化做了围栏，Back 和 Forward 也会重放这个标签而不是回到工作区（71021a4ec1）。</p>
+<p>另外三条桌面端：窄屏（小于 640px）下用户消息提示词默认不固定，中等和宽屏仍然固定，经典外壳始终固定（491d73dbdd）；终端标签可以单独关、文字更清楚（aeae002b2f）；在另一台机器上打开聊天会保留你的标签（24d553eec3）。</p>
+<p>视频生成 · 付费视频先报价（17b02973db）</p>
+<p>托管视频一次可能花掉好几美元，以前没有任何提示。现在 FAL 视频提交之前，Hermes 会先向收费方问这一条请求的准确价格，价格在 1 美元以上、或者价格未知时，弹出一张「Start this paid video?」卡片，只有确认才提交。网关没有估价接口、这次运行没人在看、或者审批已经关掉时行为跟以前一样，但工具结果里会写出这次的价格；在查价过程中点 Stop 不会发起任何东西（6b20ce6cb3），最终答复的终端行里也只写一次这个付费视频（e8df520240）。</p>
+<p>GPT 订阅线路 · 后台压缩与增量发送（ecebfde5d2、208d79e96c、1f0e66d178）</p>
+<p>ChatGPT 订阅的 GPT 长对话，每次历史到压缩阈值都要停 13 到 25 秒，等服务器把检查点写完。现在 Hermes 提前一点在后台发出这个请求，聊天继续回复、继续跑工具；到阈值时把检查点装上去，这中间说过的话一字不改（ecebfde5d2）。后台请求是聊天最后一条请求原样加上 compaction_trigger 项，所以服务器能从 prompt cache 读它；它走 HTTP，和聊天自己的 WebSocket 并行，点 Stop 就关掉。最多每次接近阈值发一次请求；失败、或者历史、模型、指令、工具变了就照原来的方式压缩；显式设置的 server threshold、codex_responses_native: false、checkpoint_required、prepare_ahead: false 仍然生效。</p>
+<p>传输侧：openai-codex 线路以前每个工具步骤都新开一个 HTTP 请求，把整段对话重发一遍；现在一个 agent 保持一条 WebSocket，只有新请求能被证明是在上一条上延伸时才只发新增项，其它情况仍在同一条 socket 上整份发送。首次输出前失败会退回 HTTP 试一次，连续两次失败这个 agent 就留在 HTTP；agent.codex_websocket 可以关掉它（208d79e96c）。配套修了一处（1f0e66d178）：Hermes 以前会把模型的 tool-call 参数重新排序、重新转义再发回去，而 ChatGPT Codex 路由的服务器手里已经是模型自己的原文，改过的文本对不上，于是每一步又整段重发；现在合法参数原样回传给这条路由，畸形参数仍然会修。</p>
+<p>网关 · 微信拒收的消息留 24 小时（e00ba172d3、0f3e69cc17）</p>
+<p>微信只在联系人刚写过字之后的一段时间里收 bot 的消息。因为这个原因被拒掉的最终回复或者 cron 报告，以前靠定时器或重启重试两次，再被拒就丢了。现在会上报 PEER_WAIT_ERROR 的适配器把这段文本留在既有的投递账本里：不用定时器，重启也不消耗尝试次数，等这个联系人下次写字时补发一次并标成 delayed，最多留 24 小时，每个聊天最多发最新 20 条（e00ba172d3）。文本跟着它的聊天和 bot profile，/new 或者会话被删就丢掉；斜杠命令不会把积压放出来，每次 cron 各欠各的报告。</p>
+<p>另一条：TUI 和桌面端后端不再结束由消息网关拥有的会话。以前它按「能不能把来源解析成一个 Platform」识别微信、飞书、钉钉，平台搬到核心之外的插件里之后，插件没装在那台机器上（另一个 profile 的后端，或者还没装）就会在窗口关掉时结束这个线上对话（0f3e69cc17）。</p>
+<p>网关权限 · /agents、bot 命令名单、/loop 身份（79ce929546、68d393ed61、073b485023）</p>
+<p>/agents 以前把网关服务的每个聊天里正在运行的 agent、后台进程和后台委派连同 session key、命令行都列给任何一个被允许的用户，现在只列调用者自己的会话（跟 /resume 同一条边界），配置成斜杠命令管理员的可以用 --all 拿回完整列表，其他人拿到自己的会话和一句说明；网关的异步任务不记 owner，所以只有 --all 会统计它们（79ce929546）。</p>
+<p>被放行的 peer bot 以前在既没有 admin 名单也没有命令名单的聊天里能跑所有斜杠命令（/new、/stop、/approve、/restart）。现在已知是 bot 的发送者在每个 scope 都受名单限制：allow_admin_from 或 user_allowed_commands 必须允许这条命令；只有 commands 名单而没有 admin 名单时只限制 bot，人不受影响；bot 账号点的审批表情按同一条规则（68d393ed61）。</p>
+<p>/loop 重复一条命令现在以设置它的那个身份执行，以前用的是打开这个会话的那条消息的身份——bot 开的会话里人的 loop 会被拒，人开的会话里只会 /loop 的 bot 能跑任何命令（073b485023）。</p>
+<p>网关 · 工具进度 latest 模式（7e231f02fb）</p>
+<p>tool_progress_grouping 多了一个值 latest：只显示一条消息，写明当前这个工具动作、不带参数，而不是一个每次工具调用都变长的列表。平台拒绝编辑时不改成每个工具发一条。Slack 任务卡片的文本兜底跟随这个设置，卡片本身不变。默认仍是 accumulate。</p>
+<p>插件 · 在工具调用进行中请求审批（156af2d8ed）</p>
+<p>插件以前只能在工具调用之前（pre_tool_call 钩子）或者从斜杠命令（ask_choice）请求审批。现在 ctx.request_approval(action, reason, rule_key=...) 可以在调用过程中问，用的还是危险命令那张表单，只有人点了允许才返回 True；cron、一次性运行和关掉审批的环境直接返回 False 不问；进程内插件宿主和隔离宿主都支持。</p>
+<p>性能 · skills 报告一次解析（555a350f8f）</p>
+<p>curated_report / usage_report 以前给每一行都单独取一次 provenance：is_hub_installed 每次重新解析 .hub/lock.json、重读每个 install_path 的 SKILL.md，is_bundled 重读 .bundled_manifest，is_external_only 再走一遍本地目录和每个外部目录——194 个技能（155 条 curated、219 条 usage）上是 O(N²) 次目录遍历和文件读取。现在 _provenance_index() 每次报告解析一次：curated_report 20.92 秒降到 0.29 秒（72 倍），usage_report 11.69 秒降到 0.21 秒（55 倍），行集合完全一样。配套两条：curator 的归属复查与批量采纳合并成一次（65165f347d），curator 状态与 learning graph 扫描复用归属查表（0473afde0f）。</p>
+<p>性能 · GPT 批量文件 371 → 291 秒（b405815121）</p>
+<p>被要求「对很多文件或记录做同一件事」时，GPT 以前会一条 write_file 手写一个文件。现在有 execute_code 的 GPT 会话会被提示先定义一个 helper、再把短行传进去（写给人看的文字仍然逐条写）。33 张工单的测试、每条 6 次运行：371 秒降到 291 秒，结果全部正确；没有这个改动时对照实验没有明显收益（362 秒和 354 秒，各 4 次）。</p>
+<p>性能 · 压缩之后长对话打开更快（08cac99b47）</p>
+<p>压缩会把带过来的头几条消息重新插到归档内容后面，新一页的读法看到这些副本落在尾部附近放不下，就对每一页都退回读整个聊天，直到大约 120 条更新的消息出现；在 18,300 行的聊天上这是四次越来越大的部分读加一次全量读，忙碌主机上 5 到 16 秒。桌面端要等这个读操作才挂上，用户看到「Reconnecting this chat」。现在已经在切点之前出现过、uid 相同的副本显示在原来那个位置，不算尾页的一部分，也不再拿它的旧时间戳去做范围探测。</p>
+<p>性能 · macOS 更新只下变更块（06ae855c77、339b00f772）</p>
+<p>每个 macOS ZIP 在自己的发布目录里，electron-updater 会去错误的地方找上一份 blockmap，所以总是下整包。现在从已安装版本（或稳定版尝试的 previousTags）找到上一份 map，只下变更块，任何一步失败都回退整包（06ae855c77）。另把六个 Windows 已经在打包的纯 Python SDK 加上另外七个一起打成 .hpkg（Mac），并拒绝与其他包装共享文件的 wheel（339b00f772）。</p>
+<p>其他</p>
+<p>钩子新增 hooks.fail_closed_default 策略键（4d2a2a81c6）：没写 fail_closed / failClosed 的 guard 钩子（pre_tool_call）继承这个策略，默认 false 也就是现在的行为；条目自己的值（含 Cursor / Claude-Code 别名）仍然优先，非布尔值会警告并回落到策略，不支持阻塞的事件照旧警告并 fail open。</p>
+<p>session_search.allow_cross_profile 设成 false 可以让一个 profile 双向退出跨 profile 搜索（08aa349033）：这个 profile 不再读别的 profile 的会话，别的 profile（包括默认 profile 和操作者本机会话）也读不到它的。判断读的是两边自己的文件，不是当前生效的配置。</p>
+<p>打包版桌面端更新失败以前只报一个 stage，所有失败都读成 failure_class unknown；现在上报一个封闭的失败类别（不带错误文本），并记下最后到达的 stage（8fc68478ec）。</p>
+<p>文档新增 reference/settings.md，一页列出全部 1,021 个设置项及默认值、环境变量（标注是否胜过 config.yaml）、单次启动开关和解释页，另有 58 个键没有默认值；script 从 DEFAULT_CONFIG 生成，CI 测试在过期时报错（5082304912）。</p>
+<p>压缩进入 phase 2：声明式契约替代 getattr 探测、一个 ContextSnapshot 和一份 route plan、apply_config 实时重载、CompactionSession 成为唯一决策所有者（974c0e8c83、50da777769、c0d5167c3b）。技能新增 gateway:talaria 托管网关指南（d8432def7b）。</p>
+<p>其他值得知道的修复：审批的 tee 规则里，项目 env / config 文件目标后接一个自由 `.*`，遇上一长串没空格的词会逐字符回退并走整段目录，48 KB 约 20 秒一次搜索且占着 GIL，网关上每个聊天都跟着停，现在改成直接匹配裸文件名、判定不变（d03da8d8fa）；vault 在 keychain 模式下读钥匙时持有进程锁和跨进程 flock，macOS 钥匙串锁着或者在等一个弹不出来的提示进程就永远挂死、其他 vault 用户全排在后面，现在每次 keyring 调用走守护线程、30 秒放弃（fc75171cef）；HERMES_HOME 里带 % 会让所有 hermes 命令崩（2634d5a7b3）；硬切分长消息不再把 emoji 序列和带重音的字母切成两半（21ee98f40c）；附件名里有孤立代理项时文件不再丢（ac175fbc05）；带 key 的 Firecrawl 调用不再挂到 420 秒超时（2cac16a1c2）；一个格式错误的 MCP 工具不再藏掉同一服务器的其它工具（dafe663fac）；技能侧撤掉最后的 curl|sh 兜底和 [cli] extra（8a8da8e436），himalaya 安装包下载失败不再跑旧脚本（7f0adcd109）；macOS 上开很多终端会把整台机器的终端用光（node-pty 1.1.0 每次 spawn 漏一个 /dev/ptmx，约 511 个之后），已升到修好的 1.2.0-beta.10（e6ec422cc8）；全屏窗口关到托盘不再留黑屏（7b4852d737）；旧版 Chrome 不再把侧边栏聊天列表画成黑色（75b7381abe）。</p>
+    </section>
+    
     <section id="2026-12-29" class="day">
       <h2>Hermes 日报 2026-12-29：桌面端文件版本历史可对比还原、跨机器群聊免配置、插件目录新增 125 条插件条目</h2>
       <p><strong>本期覆盖 12 月 28 日 06:30 ~ 12 月 29 日 06:30（北京时间）合入 main 的提交，共 2342 个 commit（不含 merge），另有 81 个 merge（raw 头部的 merge_count 是 78，只数了 Merge 开头的合并，另有 3 条 PR 合并节点的 subject 是 chore/fix 风格，没被数进去）。新增 175 个功能、1139 个修复、10 个性能优化。口径按「合入 main 的时间」统计，不是 commit 作者时间；tip 差集里会包含作者时间更早、晚合入的提交，这是正常的。175 条 feat 里有 148 条是插件目录条目（feat(plugin-catalog) 136、feat(catalog) 12），真正的功能开发是剩下 27 条；目录类提交（plugin-catalog / catalog）合计 770 条（subject 含 plugin-catalog 的 498 条 + scope 为 catalog 的 272 条），其中新增插件条目 125 条（feat(catalog|plugin-catalog): add 98 条 + catalog:/plugin-catalog: add 27 条），去重后 122 个插件名。窗口内有 8 条 Revert，全部是把 browser 的 ref 系列整批回退（1 条 feat + 7 条 fix）。fix 最大分组：fix(desktop) 357、fix(gateway) 125、裸 fix: 47、fix(agent) 43、fix(plugin-catalog) 37、fix(tui) 25、fix(approval) 24、fix(compaction) 23、fix(profiles) 22；perf 10 条全部带 scope（desktop 4、plugins 3、pm 2、redaction 1）。提交日期分布以 12-27（895 条）和 12-28（1258 条）为主，另有 12-25 的 116 条，以及少量更早的日期（rebase 保留的提交日期，仍属于 tip 差集）。</strong></p>
