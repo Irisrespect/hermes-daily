@@ -5,15 +5,8 @@
     <link>https://irisrespect.github.io/hermes-daily/</link>
     <description>Hermes Agent 官方仓库每日合入 main 的更新整理（自动生成）</description>
     <language>zh-CN</language>
-    <lastBuildDate>Thu, 31 Dec 2026 16:42:59 +0800</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 06:52:36 +0800</lastBuildDate>
     <atom:link href="https://irisrespect.github.io/hermes-daily/feed.xml" rel="self" type="application/rss+xml"/>
-    <item>
-      <title>【订阅测试】Hermes 日报 RSS 测试，请忽略</title>
-      <link>https://irisrespect.github.io/hermes-daily/</link>
-      <guid isPermaLink="false">hermes-daily-subscription-test-20261231164259</guid>
-      <pubDate>Thu, 31 Dec 2026 16:42:59 +0800</pubDate>
-      <description><![CDATA[<p>这是一条 RSS 订阅测试消息，用于确认订阅端能收到新条目推送。历史日报内容未做任何改动。测试完成后本条目会被移除。</p>]]></description>
-    </item>
     <item>
       <title>Hermes 日报 2026-12-31：桌面端资料库能看旧版本、内置浏览器支持登录弹窗、对话里直接改设置</title>
       <link>https://irisrespect.github.io/hermes-daily/index.html#2026-12-31</link>
